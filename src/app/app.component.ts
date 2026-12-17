@@ -1,27 +1,19 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AstronomyService } from './core/astronomy.service';
-import { Location } from './models/astronomy.models';
+import { City, LocationService } from './core/location.service';
 import { SolarMapComponent } from './features/solar-map/solar-map.component';
 import { MoonTrackerComponent } from './features/moon-tracker/moon-tracker.component';
+import { LiveMapComponent } from './features/live-map/live-map.component';
 
-type City = Location & { label: string };
 type LookupStatus = 'idle' | 'loading' | 'error';
 
-interface GeocodingResult {
-  name: string;
-  latitude: number;
-  longitude: number;
-  country?: string;
-  admin1?: string;
-  timezone?: string;
-}
-
-interface GeocodingResponse { results?: GeocodingResult[]; }
-
 @Component({
-  selector: 'app-root', standalone: true, imports: [FormsModule, DatePipe, DecimalPipe, NgClass, SolarMapComponent, MoonTrackerComponent],
+  selector: 'app-root',
+  imports: [FormsModule, DecimalPipe, RouterLink, RouterOutlet, SolarMapComponent, MoonTrackerComponent, LiveMapComponent],
   templateUrl: './app.component.html', styleUrl: './app.component.css', changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AppComponent {
@@ -33,7 +25,11 @@ export class AppComponent {
   readonly lookupStatus = signal<LookupStatus>('idle');
   readonly prayerMode = signal(false);
   readonly skyImmersive = signal(false);
-  readonly selected = signal<Location>(DEFAULT_LOCATION);
+  readonly liveMapOpen = signal(false);
+  readonly observatoryOpen = signal(false);
+  readonly navigation = signal<'idle' | 'loading' | 'error'>('idle');
+  private readonly locations = inject(LocationService);
+  readonly selected = this.locations.selected;
   readonly sun = computed(() => this.astronomy.sun(this.now(), this.selected()));
   readonly moon = computed(() => this.astronomy.moon(this.now(), this.selected()));
   readonly prayers = computed(() => this.astronomy.prayerTimes(this.now(), this.selected()));
@@ -54,22 +50,38 @@ export class AppComponent {
   readonly isNight = computed(() => {
     const now = this.now().getTime();
     const { sunrise, sunset } = this.sun();
+    if (!Number.isFinite(+sunrise + +sunset)) return this.daylight() === 0;
     return now < sunrise.getTime() || now >= sunset.getTime();
   });
   readonly themeLabel = computed(() => this.isNight() ? 'Mode nuit' : 'Mode jour');
   readonly sunProgress = computed(() => {
     const { sunrise, sunset } = this.sun(); const value = (this.now().getTime() - sunrise.getTime()) / (sunset.getTime() - sunrise.getTime());
-    return Math.max(0, Math.min(100, value * 100));
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value * 100)) : 50;
   });
   readonly moonStyle = computed(() => ({ '--phase': `${this.moon().phase * 360}deg` }));
-  readonly dateLabel = computed(() => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(this.now()));
+  readonly dateLabel = computed(() => new Intl.DateTimeFormat('fr-FR', {
+    timeZone: this.selected().timezone, weekday: 'long', day: 'numeric', month: 'long'
+  }).format(this.now()));
   private searchTimer?: number;
   private searchAbort?: AbortController;
 
   constructor() {
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationStart) {
+        this.navigation.set(event.url.startsWith('/observatoire') ? 'loading' : 'idle');
+      } else if (event instanceof NavigationError && event.url.startsWith('/observatoire')) {
+        this.navigation.set('error');
+      } else if (event instanceof NavigationEnd || event instanceof NavigationCancel) {
+        this.navigation.set('idle');
+      }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      window.clearTimeout(this.searchTimer);
+      this.searchAbort?.abort();
+    });
     effect(onCleanup => { const timer = window.setInterval(() => this.now.set(new Date()), 60_000); onCleanup(() => clearInterval(timer)); });
     effect(onCleanup => {
-      if (!this.skyImmersive()) return;
+      if (!this.skyImmersive() && !this.liveMapOpen() && !this.observatoryOpen()) return;
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       onCleanup(() => { document.body.style.overflow = previousOverflow; });
@@ -80,6 +92,11 @@ export class AppComponent {
   setView(id: string): void { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   openSkyImmersive(): void { this.skyImmersive.set(true); }
   closeSkyImmersive(): void { this.skyImmersive.set(false); }
+  openLiveMap(dialog: HTMLDialogElement): void {
+    this.showPlaces.set(false);
+    this.liveMapOpen.set(true);
+    dialog.showModal();
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -109,16 +126,9 @@ export class AppComponent {
   }
 
   formatSkyTime(date: Date | null): string {
-    if (!date) return '—';
-    try {
-      return new Intl.DateTimeFormat('fr-FR', {
-        timeZone: this.selected().timezone, hour: '2-digit', minute: '2-digit'
-      }).format(date);
-    } catch {
-      return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(date);
-    }
+    return this.astronomy.formatTime(date, this.selected().timezone);
   }
-  formatDuration(total: number): string { return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min`; }
+  formatDuration(total: number): string { return this.astronomy.formatDuration(total); }
 
   searchCity(value: string): void {
     this.query.set(value);
@@ -130,20 +140,12 @@ export class AppComponent {
   }
 
   private async lookupCity(query: string): Promise<void> {
-    this.searchAbort = new AbortController();
+    const request = new AbortController();
+    this.searchAbort = request;
     try {
-      const parameters = new URLSearchParams({ name: query.trim(), count: '7', language: 'fr', format: 'json' });
-      const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${parameters}`, { signal: this.searchAbort.signal });
-      if (!response.ok) throw new Error('Geocoding service unavailable');
-      const data = await response.json() as GeocodingResponse;
-      this.locationResults.set((data.results ?? []).map(place => ({
-        label: `${place.name}${place.admin1 ? `, ${place.admin1}` : ''}${place.country ? `, ${place.country}` : ''}`,
-        city: place.name,
-        country: place.country ?? place.admin1 ?? 'Localisation inconnue',
-        latitude: place.latitude,
-        longitude: place.longitude,
-        timezone: place.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
-      })));
+      const cities = await this.locations.cities(query, request.signal);
+      if (request.signal.aborted) return;
+      this.locationResults.set(cities);
       this.lookupStatus.set('idle');
     } catch (error: unknown) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -153,4 +155,3 @@ export class AppComponent {
   }
 }
 
-const DEFAULT_LOCATION: Location = { city: 'Paris', country: 'France', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' };

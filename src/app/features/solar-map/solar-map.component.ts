@@ -1,10 +1,10 @@
-import { AfterViewInit, Component, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import { DecimalPipe, NgStyle } from '@angular/common';
 import * as L from 'leaflet';
 import * as SunCalc from 'suncalc';
 import { Location } from '../../models/astronomy.models';
 
-@Component({ selector: 'app-solar-map', standalone: true, imports: [DecimalPipe, NgStyle], templateUrl: './solar-map.component.html', styleUrl: './solar-map.component.css' })
+@Component({ selector: 'app-solar-map', changeDetection: ChangeDetectionStrategy.OnPush, imports: [DecimalPipe, NgStyle], templateUrl: './solar-map.component.html', styleUrl: './solar-map.component.css' })
 export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) location!: Location;
   @Input({ required: true }) moment!: Date;
@@ -19,12 +19,23 @@ export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   ngAfterViewInit(): void {
     this.map = L.map(this.mapElement.nativeElement, { zoomControl: false, attributionControl: true, worldCopyJump: true }).setView([18, 0], 2);
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(this.map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(this.map);
     this.addTimezoneGrid();
     this.updateMap();
   }
 
-  ngOnChanges(changes: SimpleChanges): void { if (this.map && (changes['location'] || changes['moment'])) this.updateMap(); }
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['location'] && !changes['moment']) return;
+    const position = SunCalc.getPosition(this.moment, this.location.latitude, this.location.longitude);
+    this.altitude = position.altitude * 180 / Math.PI;
+    this.bearing = (position.azimuth * 180 / Math.PI + 180 + 360) % 360;
+    this.localClock = new Intl.DateTimeFormat('fr-FR', {
+      timeZone: this.location.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).format(this.moment);
+    if (this.map) this.updateMap();
+  }
   ngOnDestroy(): void { this.map?.remove(); }
   protected focusLocation(): void { this.map?.flyTo([this.location.latitude, this.location.longitude], 6, { animate: true, duration: .8 }); }
 
@@ -38,11 +49,11 @@ export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     const point: L.LatLngExpression = [this.location.latitude, this.location.longitude];
     if (this.marker) this.marker.setLatLng(point);
     else this.marker = L.circleMarker(point, { radius: 8, color: '#fff8e9', weight: 2, fillColor: '#f6b85f', fillOpacity: 1 }).addTo(this.map!);
-    this.marker.bindTooltip(`<b>${this.location.city}</b><br>${this.location.latitude.toFixed(2)}°, ${this.location.longitude.toFixed(2)}°`, { direction: 'top', offset: [0, -8] });
-    const position = SunCalc.getPosition(this.moment, this.location.latitude, this.location.longitude);
-    this.altitude = position.altitude * 180 / Math.PI;
-    this.bearing = (position.azimuth * 180 / Math.PI + 180 + 360) % 360;
-    this.localClock = new Intl.DateTimeFormat('fr-FR', { timeZone: this.location.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(this.moment);
+    const tooltip = document.createElement('div');
+    const name = document.createElement('b');
+    name.textContent = this.location.city;
+    tooltip.append(name, document.createElement('br'), `${this.location.latitude.toFixed(2)}°, ${this.location.longitude.toFixed(2)}°`);
+    this.marker.bindTooltip(tooltip, { direction: 'top', offset: [0, -8] });
     this.drawNightArea();
   }
 

@@ -1,0 +1,337 @@
+@let obs = observatory();
+@let camera = controls();
+<div #surface class="surface" [class.earth]="!!obs" aria-label="Carte interactive"></div>
+@if (!obs) {
+  <canvas #chart class="chart" [hidden]="map.provider() === 'globe'" aria-hidden="true"></canvas>
+}
+
+<header [class.hidden]="obs?.photo()">
+  <div class="identity glass">
+    <button aria-label="Revenir à Lunaris" title="Fermer la carte" (click)="dismiss.emit()">
+      <svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>
+    </button>
+    <div><small>◐ lunaris</small><h1>{{ obs ? 'Observatoire terrestre 3D' : 'Carte astronomique en direct' }}</h1></div>
+  </div>
+  <div class="search">
+    <form class="glass" (submit)="$event.preventDefault(); search(query.value)">
+      <button type="submit" aria-label="Rechercher" [disabled]="busy() || (!obs && map.loading())">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+      </button>
+      <input #query type="search" [placeholder]="obs ? 'Ville ou GPS · 36.8, 10.18' : 'Ville ou adresse…'"
+        [attr.aria-label]="obs ? 'Ville ou latitude, longitude' : 'Ville ou adresse'"
+        autocomplete="off" minlength="2" required (input)="clearSearch()" (keydown.escape)="$event.stopPropagation(); clearSearch()">
+      <button type="button" title="Utiliser ma position GPS" aria-label="Utiliser ma position GPS" (click)="locate()">
+        <svg viewBox="0 0 24 24"><path d="M3 10 21 3l-7 18-3-8z"/></svg>
+      </button>
+    </form>
+    @if (results().length || busy() || message()) {
+      <div class="results glass" role="status">
+        @if (busy()) { <span>Recherche en cours…</span> }
+        @if (message()) { <span>{{ message() }}</span> }
+        @for (result of results(); track $index) {
+          <button (click)="choose(result.place); query.value = ''">{{ result.label }}</button>
+        }
+        @if (obs && results().length) {
+          <small>Villes · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo / GeoNames</a></small>
+        }
+        <button class="cancel" (click)="clearSearch()">Fermer</button>
+      </div>
+    }
+  </div>
+  <div class="modes glass">
+    @if (obs) {
+      <select #raster aria-label="Fond de carte" title="Imagerie terrestre"
+        (change)="obs.setBackground(obs.backgrounds[raster.selectedIndex].key)">
+        @for (layer of obs.backgrounds; track layer.key) {
+          <option [value]="layer.key" [selected]="obs.background() === layer.key">{{ layer.name }}</option>
+        }
+      </select>
+      <button title="Cadrage photographique" aria-label="Cadrage photographique"
+        (click)="settings.set(false); panel.set(null); obs.photograph()">
+        <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+    } @else if (map.provider() === 'libre') {
+      <button type="button" class="map-trigger" popovertarget="map-types"
+        [attr.aria-label]="'Type de carte · ' + map.activeTitle()" title="Type de carte">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+        <span>Type de carte<small>{{ map.libreChoice() === 'auto' ? 'Auto · ' : '' }}{{ map.activeTitle() }}</small></span>
+      </button>
+      <section #picker id="map-types" popover="auto" class="map-picker glass" aria-label="Type de carte">
+        <div class="row">
+          <strong>Type de carte</strong>
+          <button type="button" popovertarget="map-types" popovertargetaction="hide" aria-label="Fermer les fonds de carte">×</button>
+        </div>
+        <div class="map-grid">
+          @for (style of map.mapStyles; track style.id) {
+            <button type="button" [attr.aria-pressed]="map.libreChoice() !== 'auto' && map.activeStyle() === style.id"
+              (click)="map.chooseBasemap(style.id); picker.hidePopover()">
+              <svg class="swatch" [attr.data-map]="style.id" viewBox="0 0 144 50" preserveAspectRatio="none" aria-hidden="true">
+                <path class="park" d="M3 0H55L35 27H0V0ZM104 42l18-22 22 3v27h-42z"/>
+                <path class="blocks" d="M0 39 73 8M38 50 81 0M70 50 34 0M106 0l38 43M76 29l68-23M118 50l26-29M12 50 0 30"/>
+                <path class="river" d="M65-4C66 16 103 6 99 26S64 38 79 56"/>
+                <path class="road" d="M-3 16Q55 10 62 28T149 36M18 55 51 26 93-4"/>
+                <path class="slope" d="M0 3Q60 36 88 15T145 4M0 10Q60 43 88 22T145 11M0 17Q60 50 88 29T145 18M0 24Q60 57 88 36T145 25"/>
+              </svg>
+              <span>{{ style.title }}</span><small>{{ style.detail }}</small>
+            </button>
+          }
+        </div>
+        <button type="button" class="map-auto" [attr.aria-pressed]="map.libreChoice() === 'auto'"
+          (click)="map.chooseBasemap('auto'); picker.hidePopover()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+          <span>Automatique<small>Voyager le jour, Dark Matter la nuit</small></span>
+        </button>
+      </section>
+    } @else {
+      @if (map.provider() === 'google') {
+        <select #base [disabled]="map.loading()" aria-label="Fond de carte"
+          (change)="map.setStyle(mapTypes[base.selectedIndex].value)">
+          @for (type of mapTypes; track type.value) {
+            <option [value]="type.value" [selected]="type.value === map.style()">{{ type.label }}</option>
+          }
+        </select>
+      }
+      <button class="dimension" [disabled]="map.loading()" [attr.aria-pressed]="map.provider() === 'globe'"
+        (click)="map.switchTo(map.provider() === 'globe' ? 'google' : 'globe')">
+        {{ map.provider() === 'globe' ? 'Retour 2D' : '3D' }}
+      </button>
+    }
+    @if (canFullscreen) {
+      <button [attr.aria-label]="fullscreen() ? 'Quitter le plein écran' : 'Plein écran'" title="Plein écran"
+        [attr.aria-pressed]="fullscreen()" (click)="toggleFullscreen()">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+    }
+  </div>
+</header>
+
+@if (obs) {
+  @if (obs.photo()) {
+    <div class="thirds" aria-hidden="true"></div>
+    <div class="photo-strip glass">
+      <span>{{ light() }} · {{ clock() }} · {{ obs.heading() }}°</span>
+      <button (click)="obs.photograph()">Quitter le cadrage ×</button>
+    </div>
+  } @else {
+    <nav class="flight glass" aria-label="Mode d’observation">
+      <button title="Observer la Terre depuis l’espace" [attr.aria-pressed]="obs.mode() === 'globe'"
+        (click)="obs.changeMode('globe')">Globe</button>
+      <button title="Survoler le lieu sélectionné" [attr.aria-pressed]="obs.mode() === 'air'"
+        (click)="obs.changeMode('air')">Aérienne</button>
+      <button title="Regarder le ciel depuis le lieu choisi" [attr.aria-pressed]="obs.mode() === 'ground'"
+        (click)="obs.changeMode('ground')">Au sol</button>
+      <select #tracking aria-label="Suivi astronomique" title="Suivre un astre ou rejoindre son prochain lever ou coucher"
+        (change)="chooseTracking(tracking.value); tracking.value = obs.tracking() ?? ''">
+        <option value="" [selected]="!obs.tracking()">Suivi libre</option>
+        <option value="sun" [selected]="obs.tracking() === 'sun'">Suivre le Soleil</option>
+        <option value="moon" [selected]="obs.tracking() === 'moon'">Suivre la Lune</option>
+        <optgroup label="Prochain événement">
+          @for (option of trackingOptions; track option.label) {
+            <option [value]="$index">{{ option.label }} @if (option.crossing(); as event) { · {{ event.azimuth | number:'1.0-0' }}° }</option>
+          }
+        </optgroup>
+      </select>
+    </nav>
+  }
+}
+
+<section class="readings" [class.expanded]="panel() !== null" [class.hidden]="obs && (!obs.layers().info || obs.photo())"
+  aria-label="Éphémérides locales">
+  <div class="place glass">
+    <strong>{{ location().city }}</strong>
+    @if (obs) { <small>{{ location().country }}</small> }
+    <span>{{ location().latitude | number:'1.4-4' }}° · {{ location().longitude | number:'1.4-4' }}°</span>
+    <small>{{ location().timezone }} · UTC{{ local().offset }}</small>
+    @if (obs) {
+      <small>Altitude du lieu · {{ obs.height() === null ? 'inconnue' : (obs.height() | number:'1.0-0') + ' m' }}</small>
+      <small>Caméra · {{ obs.cameraHeight() | number:'1.0-0' }} m</small>
+      <small>UTC · {{ utc() }}</small>
+      @if (obs.background() === 'satellite') { <small>Image MODIS · {{ obs.snapshot }}</small> }
+    }
+  </div>
+  @for (body of bodies; track body) {
+    @let up = sky()[body].altitude >= 0;
+    <article class="glass" [class.moon]="body === 'moon'" [class.open]="panel() === body">
+      <button class="summary" [attr.aria-expanded]="panel() === body" (click)="togglePanel(body)">
+        <span class="body-name"><b>{{ body === 'sun' ? '☀' : '☾' }} {{ labels[body] }}</b>
+          <small [class.below]="!up">{{ up ? 'Au-dessus de l’horizon' : 'Sous l’horizon' }}</small>
+          <i aria-hidden="true">{{ panel() === body ? '−' : '+' }}</i>
+        </span>
+        <span class="angles">
+          <span>Azimut <b>{{ sky()[body].azimuth | number:'1.1-1' }}°</b></span>
+          <span>Altitude <b>{{ sky()[body].altitude | number:'1.1-1' }}°</b></span>
+        </span>
+      </button>
+      @if (panel() === body) {
+        <div class="details">
+          @if (obs) {
+            <button class="aim" (click)="follow(body)">Suivre {{ body === 'sun' ? 'le Soleil' : 'la Lune' }} ↗</button>
+            <p>Angles apparents au lieu choisi · nord 0°, est 90°</p>
+          } @else if (map.provider() === 'globe') {
+            <button class="aim" (click)="map.aim(sky()[body].azimuth)">Orienter la caméra vers cet azimut ↗</button>
+            @if (sky()[body].altitude >= 40) {
+              <p>Altitude au-delà du champ vertical maximal en vue d’horizon. Consultez la carte 2D.</p>
+            }
+          }
+          <dl>
+            @for (event of day()[body].events; track event.time) {
+              <dt>{{ event.rising ? '↗ Lever' : '↘ Coucher' }}</dt>
+              <dd>{{ hour(event.time) }} · {{ event.azimuth | number:'1.0-0' }}°</dd>
+            } @empty {
+              <dt class="wide">Aucun lever ni coucher aujourd’hui</dt>
+            }
+            @if (day()[body].events.length === 1) {
+              <dt class="wide">{{ day()[body].events[0].rising ? 'Aucun coucher' : 'Aucun lever' }} aujourd’hui</dt>
+            }
+            @if (body === 'sun') {
+              <dt>Midi solaire</dt><dd>{{ hour(day().transit) }}</dd>
+              <dt>Durée du jour</dt><dd>{{ duration(day().daylight) }}</dd>
+              <dt class="wide">Heures photographiques</dt>
+              <dt>Dorée · matin</dt><dd>{{ interval(day().blue.dawn, day().golden.dawn) }}</dd>
+              <dt>Dorée · soir</dt><dd>{{ interval(day().golden.dusk, day().blue.dusk) }}</dd>
+              <dt>Bleue · matin</dt><dd>{{ interval(day().civil.dawn, day().blue.dawn) }}</dd>
+              <dt>Bleue · soir</dt><dd>{{ interval(day().blue.dusk, day().civil.dusk) }}</dd>
+              <dt class="wide">Crépuscules · matin et soir</dt>
+              <dt>Civil</dt><dd>{{ hour(day().civil.dawn) }} · {{ hour(day().civil.dusk) }}</dd>
+              <dt>Nautique</dt><dd>{{ hour(day().nautical.dawn) }} · {{ hour(day().nautical.dusk) }}</dd>
+              <dt>Astronomique</dt><dd>{{ hour(day().astronomical.dawn) }} · {{ hour(day().astronomical.dusk) }}</dd>
+            } @else {
+              <dt>Phase</dt><dd>{{ phase() }}</dd>
+              <dt>Illumination</dt><dd>{{ sky().illumination * 100 | number:'1.1-1' }} %</dd>
+              <dt>Âge</dt><dd>{{ sky().age | number:'1.1-1' }} jours</dd>
+              <dt>Terre–Lune</dt><dd>{{ sky().distance | number:'1.0-0' }} km</dd>
+              <dt class="wide">Prochaines phases</dt>
+              <dt>Pleine lune</dt><dd>{{ eventDate(sky().nextFull) }}</dd>
+              <dt>Nouvelle lune</dt><dd>{{ eventDate(sky().nextNew) }}</dd>
+            }
+          </dl>
+        </div>
+      }
+    </article>
+  }
+</section>
+
+<aside class="tools" [class.hidden]="obs?.photo()" aria-label="Commandes de la carte">
+  <button class="compass glass" title="Orienter au nord" aria-label="Orienter au nord" (click)="camera.rotate(0)">
+    <svg viewBox="0 0 40 40" [style.transform]="'rotate(' + -camera.heading() + 'deg)'">
+      <path fill="#ff947e" d="M20 3 27 22 20 19 13 22Z"/><path fill="#deebff" d="M20 37 27 22 20 19 13 22Z"/>
+    </svg>
+    <small>{{ camera.heading() }}°</small>
+  </button>
+  <div class="glass">
+    <button aria-label="Zoom avant" title="Zoom avant" (click)="camera.zoom(1)">+</button>
+    <button aria-label="Zoom arrière" title="Zoom arrière" (click)="camera.zoom(-1)">−</button>
+    <button title="Recentrer" aria-label="Recentrer sur l’observateur" (click)="camera.center()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>
+        <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+    </button>
+  </div>
+  <button class="glass" title="Affichage et caméra" aria-label="Affichage et caméra" [attr.aria-expanded]="settings()"
+    (click)="settings.set(!settings()); panel.set(null)">
+    <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+  </button>
+</aside>
+
+@if (settings()) {
+  <aside class="options glass">
+    <div class="row"><strong>Affichage</strong><button aria-label="Fermer les réglages" (click)="settings.set(false)">×</button></div>
+    @if (obs) {
+      <p>{{ location().city }} · {{ location().country }}<br>
+        {{ location().latitude | number:'1.4-4' }}°, {{ location().longitude | number:'1.4-4' }}°<br>
+        {{ location().timezone }} · {{ clock() }}<br>UTC · {{ utc() }}<br>
+        Altitude du lieu · {{ obs.height() === null ? 'inconnue' : (obs.height() | number:'1.0-0') + ' m' }}<br>
+        Caméra · {{ obs.cameraHeight() | number:'1.0-0' }} m</p>
+      @for (key of obs.layerKeys; track key) {
+        <label><input type="checkbox" [checked]="obs.layers()[key]" (change)="obs.toggle(key)">{{ obs.layerLabels[key] }}</label>
+      }
+    }
+    @for (body of bodies; track body) {
+      @let pathKey = pathKeys[body];
+      <label><input type="checkbox" [checked]="layers()[body]" (change)="toggleLayer(body)">{{ labels[body] }}</label>
+      <label><input type="checkbox" [checked]="layers()[pathKey]" (change)="toggleLayer(pathKey)">
+        Trajectoire {{ body === 'sun' ? 'solaire' : 'lunaire' }}</label>
+    }
+    <div class="row">Rotation
+      <button aria-label="Tourner à gauche" (click)="camera.rotate(camera.heading() - 15)">↶</button>
+      <button aria-label="Tourner à droite" (click)="camera.rotate(camera.heading() + 15)">↷</button>
+    </div>
+    <div class="row">Inclinaison
+      <button aria-label="Réduire l’inclinaison" (click)="camera.tilt(-10)">−</button>
+      <button aria-label="Augmenter l’inclinaison" (click)="camera.tilt(10)">+</button>
+    </div>
+    @if (obs) {
+      <p>Les points subsolaire et sublunaire repèrent les lieux où l’astre passe au zénith. Les fiches indiquent les angles vus depuis le lieu choisi.</p>
+      <p>Au sol, faites glisser le ciel pour orienter la caméra. Les grilles célestes et les trajectoires se lisent depuis le lieu choisi. Les horaires supposent un horizon dégagé.</p>
+      <p>Villes · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo / GeoNames</a></p>
+      @if (obs.layers().terrain) {
+        <details>
+          <summary>Crédits du relief</summary>
+          <p><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles sur AWS</a>
+            · ArcticDEM, images DigitalGlobe, financement NSF 1043681, 1559691 et 1542736.
+            Australie © Commonwealth of Australia (Geoscience Australia) 2017.
+            Autriche © offene Daten Österreichs, DGM Österreich.
+            Canada, Licence du gouvernement ouvert – Canada.
+            Europe, EU-DEM, données Copernicus financées par l’Union européenne.
+            ETOPO1, NOAA. Mexique, INEGI, Continental relief 2016.
+            Nouvelle-Zélande © Crown copyright 2011, Land Information New Zealand et gouvernement néo-zélandais, tous droits réservés.
+            Norvège © Kartverket. Royaume-Uni © Environment Agency, droits d’auteur et bases de données 2015, tous droits réservés.
+            3DEP, GMTED2010 et SRTM, U.S. Geological Survey.</p>
+        </details>
+      }
+    } @else if (map.provider() === 'globe') {
+      <p>Les astres sous l’horizon sont masqués. Ouvrez une fiche pour viser son azimut. Le relief et le champ de vision limitent la vue.</p>
+    } @else {
+      <p>Le cercle extérieur marque l’horizon. Les deux autres indiquent 30° et 60° d’altitude. Les rayons en pointillés indiquent les directions sous l’horizon, les levers ↗ et les couchers ↘.</p>
+    }
+    <p>Cliquez sur la carte pour déplacer l’observateur.</p>
+  </aside>
+}
+
+@if (camera.loading() || camera.notice()) {
+  <div class="notice glass" role="status">
+    {{ camera.loading() ? 'Chargement de la carte…' : camera.notice() }}
+    @if (!camera.loading()) {
+      @if (camera.failed()) { <button (click)="retry()">Réessayer</button> }
+      @else { <button aria-label="Fermer le message" (click)="camera.notice.set('')">×</button> }
+    }
+  </div>
+}
+
+<section class="timeline glass" [class.hidden]="obs?.photo()" [class.mini]="compact()" aria-label="Simulation temporelle">
+  <div class="transport">
+    <button class="live" [attr.aria-pressed]="mode() === 'live'" title="Revenir à l’heure actuelle"
+      aria-label="Revenir à l’heure actuelle" (click)="live()">LIVE</button>
+    <time>{{ clock() }}</time>
+    @if (obs) {
+      <button class="back" title="Lecture en arrière" aria-label="Lecture en arrière"
+        [attr.aria-pressed]="mode() === 'play' && reverse()" (click)="play(true)">◀◀</button>
+    }
+    <button class="play" (click)="mode() === 'play' ? pause() : play()"
+      [attr.aria-label]="mode() === 'play' ? 'Pause' : 'Lancer la simulation'">
+      @if (mode() === 'play') { <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg> }
+      @else { <svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></svg> }
+    </button>
+    @if (obs) {
+      <button class="forward" title="Lecture en avant" aria-label="Lecture en avant"
+        [attr.aria-pressed]="mode() === 'play' && !reverse()" (click)="play()">▶▶</button>
+    }
+    <select #rate aria-label="Vitesse de simulation" (change)="speed.set(+rate.value)">
+      @for (value of speeds; track value) { <option [value]="value" [selected]="value === speed()">×{{ value }}</option> }
+    </select>
+    <div class="pickers">
+      <button aria-label="Jour précédent" (click)="nextDay(-1)">‹</button>
+      <input #calendar type="date" aria-label="Date locale" min="1900-01-01" max="2100-12-31"
+        [value]="date()" (change)="setDate(calendar.value)">
+      <button aria-label="Jour suivant" (click)="nextDay(1)">›</button>
+      <input #hourInput type="time" aria-label="Heure locale" [value]="clock().slice(0, 5)" (change)="setHour(hourInput.value)">
+    </div>
+    <button class="fold" aria-label="Afficher ou masquer la barre temporelle" [attr.aria-expanded]="!compact()"
+      (click)="compact.set(!compact())">{{ compact() ? '⌃' : '⌄' }}</button>
+  </div>
+  @if (!compact()) {
+    <input #scrubber type="range" aria-label="Parcourir la journée locale" [attr.aria-valuetext]="clock()"
+      min="0" [max]="day().end - day().start - 1000" step="1000" [value]="time() - day().start"
+      (input)="seek(day().start + scrubber.valueAsNumber)">
+    <div class="ticks">@for (tick of ticks(); track $index) { <span>{{ tick }}</span> }</div>
+  }
+</section>

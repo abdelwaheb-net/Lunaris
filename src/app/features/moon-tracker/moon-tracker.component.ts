@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { DecimalPipe, NgStyle } from '@angular/common';
 import * as SunCalc from 'suncalc';
 import { Location, MoonData } from '../../models/astronomy.models';
@@ -34,7 +34,7 @@ interface MoonDayDetails extends MoonDay {
 
 @Component({
   selector: 'app-moon-tracker',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, NgStyle],
   templateUrl: './moon-tracker.component.html',
   styleUrl: './moon-tracker.component.css'
@@ -63,7 +63,7 @@ export class MoonTrackerComponent implements OnChanges {
   private initialized = false;
   private todayKey = '';
 
-  constructor(protected readonly astronomy: AstronomyService) {}
+  protected readonly astronomy = inject(AstronomyService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.location || !this.moment) return;

@@ -17,9 +17,9 @@
         <div class="mode-switch"><button type="button" [class.active]="mode === 'month'" (click)="setMode('month')">Mois</button><button type="button" [class.active]="mode === 'year'" (click)="setMode('year')">Année</button></div>
         <button type="button" class="nav-button" (click)="previousPeriod()" [attr.aria-label]="mode === 'month' ? 'Mois précédent' : 'Année précédente'">←</button>
         @if (mode === 'month') {
-          <select aria-label="Mois" [value]="viewMonth" (change)="setMonth(+$any($event.target).value)">@for (month of monthNames; track $index) { <option [value]="$index">{{ month }}</option> }</select>
+          <select #monthSelect aria-label="Mois" (change)="setMonth(+monthSelect.value)">@for (month of monthNames; track $index) { <option [value]="$index" [selected]="$index === viewMonth">{{ month }}</option> }</select>
         }
-        <input class="year-input" type="number" min="1900" max="2100" aria-label="Année" [value]="viewYear" (change)="setYear(+$any($event.target).value)">
+        <input #yearInput class="year-input" type="number" min="1900" max="2100" aria-label="Année" [value]="viewYear" (change)="setYear(yearInput.valueAsNumber)">
         <button type="button" class="nav-button" (click)="nextPeriod()" [attr.aria-label]="mode === 'month' ? 'Mois suivant' : 'Année suivante'">→</button>
         <button type="button" class="today-button" (click)="goToday()">Aujourd'hui</button>
       </div>

@@ -2,6 +2,8 @@ declare module 'suncalc' {
   export interface SunTimes {
     sunrise: Date;
     sunset: Date;
+    dawn: Date;
+    dusk: Date;
     solarNoon: Date;
     night: Date;
     nightEnd: Date;

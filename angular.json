@@ -10,15 +10,26 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:application",
+          "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/lunar-codex",
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
-            "assets": [],
-            "styles": ["node_modules/leaflet/dist/leaflet.css", "src/styles.css"]
+            "assets": [
+              { "glob": "google-maps.json", "input": "src/config", "output": "config" },
+              { "glob": "*", "input": "src/app/features/live-map/styles", "output": "map-styles" },
+              { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/Assets", "output": "cesium/Assets" },
+              { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/Workers", "output": "cesium/Workers" },
+              { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/ThirdParty", "output": "cesium/ThirdParty" },
+              { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/Widgets", "output": "cesium/Widgets" }
+            ],
+            "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
+              "node_modules/maplibre-gl/dist/maplibre-gl.css",
+              "node_modules/cesium/Build/Cesium/Widgets/widgets.css",
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": { "budgets": [{ "type": "initial", "maximumWarning": "700kB", "maximumError": "1MB" }], "outputHashing": "all", "optimization": { "fonts": false } },
@@ -27,9 +38,13 @@
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
+          "builder": "@angular/build:dev-server",
           "configurations": { "production": { "buildTarget": "lunar-codex:build:production" }, "development": { "buildTarget": "lunar-codex:build:development" } },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "tsconfig.spec.json", "runner": "vitest" }
         }
       }
     }

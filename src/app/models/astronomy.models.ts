@@ -4,11 +4,14 @@ export interface Location {
   latitude: number;
   longitude: number;
   timezone: string;
+  elevation?: number;
 }
 
 export interface SunData {
   sunrise: Date;
   sunset: Date;
+  dawn: Date;
+  dusk: Date;
   solarNoon: Date;
   dayLength: number;
   altitude: number;

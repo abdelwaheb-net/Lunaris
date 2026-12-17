@@ -4,21 +4,57 @@ import { Location, MoonData, SunData } from '../models/astronomy.models';
 
 @Injectable({ providedIn: 'root' })
 export class AstronomyService {
+  private clock?: { zone: string; formatter: Intl.DateTimeFormat };
+
+  formatTime(time: Date | number | null, zone: string): string {
+    if (time === null || !Number.isFinite(+time)) return '—';
+    if (this.clock?.zone !== zone) {
+      this.clock = { zone, formatter: new Intl.DateTimeFormat('fr-FR', {
+        timeZone: zone, hour: '2-digit', minute: '2-digit'
+      }) };
+    }
+    return this.clock.formatter.format(time);
+  }
+
+  formatDuration(minutes: number): string {
+    return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+  }
+
+  // Photography bands use geometric solar elevation, before atmospheric refraction.
+  photographicLight(date: Date, place: Location): string {
+    const elevation = SunCalc.getPosition(date, place.latitude, place.longitude).altitude * 180 / Math.PI;
+    if (elevation >= 6) return 'Plein jour';
+    if (elevation >= -4) return 'Heure dorée';
+    if (elevation >= -6) return 'Heure bleue';
+    if (elevation >= -12) return 'Crépuscule nautique';
+    if (elevation >= -18) return 'Crépuscule astronomique';
+    return 'Nuit astronomique';
+  }
+
+  private localNoon(date: Date, zone: string): Date {
+    const { year, month, day } = this.partsInTimeZone(date, zone);
+    return this.zonedDateToUtc(year, month - 1, day, 12, zone);
+  }
+
   sun(date: Date, place: Location): SunData {
-    const times = SunCalc.getTimes(date, place.latitude, place.longitude);
+    const times = SunCalc.getTimes(this.localNoon(date, place.timezone), place.latitude, place.longitude);
     const position = SunCalc.getPosition(date, place.latitude, place.longitude);
+    const length = times.sunset.getTime() - times.sunrise.getTime();
     return {
       sunrise: times.sunrise,
       sunset: times.sunset,
+      dawn: times.dawn,
+      dusk: times.dusk,
       solarNoon: times.solarNoon,
-      dayLength: times.sunset.getTime() - times.sunrise.getTime(),
+      dayLength: Number.isFinite(length) ? length : (position.altitude * 180 / Math.PI >= -.833 ? 86_400_000 : 0),
       altitude: position.altitude,
       azimuth: this.toCompassAzimuth(position.azimuth)
     };
   }
 
   moon(date: Date, place: Location): MoonData {
-    const times = SunCalc.getMoonTimes(date, place.latitude, place.longitude);
+    const { year, month, day } = this.partsInTimeZone(date, place.timezone);
+    const times = this.moonForCalendarDate(year, month - 1, day, place);
     const phase = SunCalc.getMoonIllumination(date);
     const position = SunCalc.getMoonPosition(date, place.latitude, place.longitude);
     return {
@@ -77,7 +113,7 @@ export class AstronomyService {
 
   prayerTimes(date: Date, place: Location): { fajr: Date; dhuhr: Date; maghrib: Date; isha: Date } {
     // SunCalc exposes the standard astronomical (-18°) dawn/dusk as nightEnd/night.
-    const times = SunCalc.getTimes(date, place.latitude, place.longitude);
+    const times = SunCalc.getTimes(this.localNoon(date, place.timezone), place.latitude, place.longitude);
     return { fajr: times.nightEnd, dhuhr: times.solarNoon, maghrib: times.sunset, isha: times.night };
   }
 

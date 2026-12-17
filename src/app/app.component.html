@@ -1,16 +1,33 @@
-<main [class.theme-night]="isNight()" [class.theme-day]="!isNight()">
+<router-outlet (activate)="observatoryOpen.set(true)" (deactivate)="observatoryOpen.set(false)" />
+@if (navigation() !== 'idle') {
+  <div class="route-status" role="status">
+    @if (navigation() === 'loading') { Chargement de l’observatoire 3D… }
+    @else {
+      Le module 3D n’a pas pu être chargé. Vérifiez la connexion.
+      <button (click)="navigation.set('idle')">Fermer</button>
+    }
+  </div>
+}
+<main [attr.inert]="observatoryOpen() ? '' : null" [class.theme-night]="isNight()" [class.theme-day]="!isNight()">
   <nav class="topbar">
     <a class="brand" href="#top" aria-label="Lunaris accueil"><span class="brand-mark">◐</span> lunaris</a>
     <div class="nav-links"><button (click)="setView('today')">Aujourd'hui</button><button
-        (click)="setView('solar-map')">Carte solaire</button><button (click)="setView('moon')">Cycle
+        (click)="setView('solar-map')">Carte solaire</button>
+      <button class="map-link" (click)="openLiveMap(liveDialog)" aria-haspopup="dialog"
+        aria-label="Carte astronomique en direct">Carte <span>astronomique </span>en direct</button>
+      <a routerLink="/observatoire" class="observatory-link" (click)="showPlaces.set(false)"
+        aria-label="Observatoire terrestre 3D" title="Observatoire terrestre 3D">
+        <span>Observatoire <span>terrestre </span></span>3D
+      </a>
+      <button (click)="setView('moon')">Cycle
         lunaire</button><button (click)="setView('sky')">Ciel en direct</button><button
         (click)="setView('eclipses')">Éclipses</button></div>
-    <button class="location" (click)="showPlaces.set(!showPlaces())"><span class="pin">⌖</span>{{ selected().city
-      }}<span class="theme-indicator" [attr.title]="themeLabel()">{{ isNight() ? '☾' : '☀'
+    <button class="location" (click)="showPlaces.set(!showPlaces())"><span class="pin">⌖</span><span class="city-name">{{ selected().city
+      }}</span><span class="theme-indicator" [attr.title]="themeLabel()">{{ isNight() ? '☾' : '☀'
         }}</span><span>⌄</span></button>
     @if (showPlaces()) { <div class="place-menu"><input [ngModel]="query()" (ngModelChange)="searchCity($event)"
         placeholder="Ville, partout dans le monde…" autocomplete="off" autofocus>
-      <p class="search-note">Recherchez une ville ou une commune.</p>@if (lookupStatus() === 'loading') { <p
+      <p class="search-note">Villes · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo / GeoNames</a></p>@if (lookupStatus() === 'loading') { <p
         class="search-state">Recherche de villes…</p> } @else if (lookupStatus() === 'error') { <p
         class="search-state error">La recherche est indisponible. Réessayez.</p> } @else if (query().trim().length >= 2
       && locationResults().length === 0) { <p class="search-state">Aucune ville trouvée.</p> } @else { @for (city of
@@ -18,6 +35,18 @@
             city.city }}</strong><small>{{ city.label }}</small></span></button> } }
     </div> }
   </nav>
+
+  <dialog #liveDialog class="live-dialog" aria-label="Carte astronomique en direct" (close)="liveMapOpen.set(false)">
+    @if (liveMapOpen()) {
+      @defer (when liveMapOpen()) {
+        <app-live-map [location]="selected()" (locationChange)="selected.set($event)" (dismiss)="liveDialog.close()" />
+      } @placeholder {
+        <p>Ouverture de la carte…</p>
+      } @error {
+        <p>Carte indisponible. <button (click)="liveDialog.close()">Revenir à Lunaris</button></p>
+      }
+    }
+  </dialog>
 
   <section class="hero" id="top">
     <div class="stars"></div>
@@ -54,12 +83,12 @@
       <article class="stat-card sunrise">
         <div class="icon">↗</div>
         <p>Lever du soleil</p>
-        <h3>{{ sun().sunrise | date:'HH:mm' }}</h3><small>Aube civile · {{ sun().sunrise | date:'HH:mm' }}</small>
+        <h3>{{ formatSkyTime(sun().sunrise) }}</h3><small>Aube civile · {{ formatSkyTime(sun().dawn) }}</small>
       </article>
       <article class="stat-card sunset">
         <div class="icon">↘</div>
         <p>Coucher du soleil</p>
-        <h3>{{ sun().sunset | date:'HH:mm' }}</h3><small>Crépuscule civil · {{ sun().sunset | date:'HH:mm' }}</small>
+        <h3>{{ formatSkyTime(sun().sunset) }}</h3><small>Crépuscule civil · {{ formatSkyTime(sun().dusk) }}</small>
       </article>
       <article class="stat-card moon-card">
         <div class="moon-small"></div>
@@ -69,12 +98,12 @@
       <article class="stat-card time-card">
         <div class="icon">◷</div>
         <p>Midi solaire</p>
-        <h3>{{ sun().solarNoon | date:'HH:mm' }}</h3><small>Le soleil au plus haut</small>
+        <h3>{{ formatSkyTime(sun().solarNoon) }}</h3><small>Le soleil au plus haut</small>
       </article>
     </div>
     <article class="day-track">
-      <div class="track-top"><span>Course du soleil</span><span>lever <b>{{ sun().sunrise | date:'HH:mm' }}</b> —
-          coucher <b>{{ sun().sunset | date:'HH:mm' }}</b></span></div>
+      <div class="track-top"><span>Course du soleil</span><span>lever <b>{{ formatSkyTime(sun().sunrise) }}</b> —
+          coucher <b>{{ formatSkyTime(sun().sunset) }}</b></span></div>
       <div class="arc-wrap">
         <div class="arc"></div>
         <div class="marker" [style.left.%]="sunProgress()"><i>☀</i><small>maintenant</small></div>
@@ -203,7 +232,7 @@
       </article>
       <article><span class="date-badge lunar"><b>28</b>AOÛT</span>
         <div>
-          <p>Pleine lune des moissons</p><small>Lever de lune à {{ moon().rise | date:'HH:mm' }}</small>
+          <p>Pleine lune des moissons</p><small>Lever de lune à {{ formatSkyTime(moon().rise) }}</small>
         </div><span class="event-arrow">↗</span>
       </article>
       <article><span class="date-badge"><b>21</b>SEPT.</span>
@@ -214,16 +243,16 @@
     </div>
   </section>
 
-  <section class="prayer" [ngClass]="{ active: prayerMode() }">
+  <section class="prayer" [class.active]="prayerMode()">
     <div>
       <p class="eyebrow">Calendrier lunaire</p>
       <h2>Mode Ramadan & prières</h2>
       <p>Des horaires fondés sur la position réelle du soleil, pour {{ selected().city }}.</p>
     </div><button class="toggle" [attr.aria-pressed]="prayerMode()" (click)="prayerMode.set(!prayerMode())"><i></i>{{
       prayerMode() ? 'Activé' : 'Activer' }}</button>@if (prayerMode()) { <div class="prayer-times"><span>Fajr <b>{{
-          prayers().fajr | date:'HH:mm' }}</b></span><span>Dhuhr <b>{{ prayers().dhuhr | date:'HH:mm'
-          }}</b></span><span>Maghrib <b>{{ prayers().maghrib | date:'HH:mm' }}</b></span><span>Isha <b>{{ prayers().isha
-          | date:'HH:mm' }}</b></span></div> }
+          formatSkyTime(prayers().fajr) }}</b></span><span>Dhuhr <b>{{ formatSkyTime(prayers().dhuhr)
+          }}</b></span><span>Maghrib <b>{{ formatSkyTime(prayers().maghrib) }}</b></span><span>Isha <b>{{
+          formatSkyTime(prayers().isha) }}</b></span></div> }
   </section>
   <footer class="footer">
     <p>
