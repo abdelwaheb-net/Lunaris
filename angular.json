@@ -19,6 +19,7 @@
             "assets": [
               { "glob": "google-maps.json", "input": "src/config", "output": "config" },
               { "glob": "*", "input": "src/app/features/live-map/styles", "output": "map-styles" },
+              { "glob": "*", "input": "src/app/features/sky/catalog", "output": "catalog" },
               { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/Assets", "output": "cesium/Assets" },
               { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/Workers", "output": "cesium/Workers" },
               { "glob": "**/*", "input": "node_modules/cesium/Build/Cesium/ThirdParty", "output": "cesium/ThirdParty" },

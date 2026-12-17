@@ -1,0 +1,226 @@
+<section class="module stack overview" [class.daylight]="sunAltitudeDeg()>=0">
+  <div class="row between">
+    <div>
+      <p class="kicker">Lunaris · Poste d’observation</p>
+      <h1>{{ selected().city }} <span>{{ selected().country }}</span></h1>
+      <p>{{ dateLabel() }} · {{ localSkyTime() }} · {{ selected().timezone }}</p>
+    </div>
+    <a routerLink="/ciel" class="btn primary">Explorer le ciel ↗</a>
+  </div>
+  <div class="split">
+    <article class="panel lunar-feature">
+      <div class="copy">
+        <p class="kicker">Lune · {{ moonAltitudeDeg().toFixed(1) }}°</p>
+        <h2>{{ phaseName() }}</h2>
+        <p>{{ (moon().illumination*100).toFixed(1) }} % éclairée · {{ core.sky().age.toFixed(1) }} jours</p>
+        <div class="phase-dates">
+          <small>Prochaine pleine lune</small><b>{{ time.format(core.sky().nextFull,'stamp') }}</b>
+          <small>Prochaine nouvelle lune</small><b>{{ time.format(core.sky().nextNew,'stamp') }}</b>
+        </div>
+        <a routerLink="/lune">Calendrier lunaire →</a>
+      </div>
+      <app-moon-disc [fraction]="moon().illumination" [phase]="moon().phase"/>
+    </article>
+    <article class="panel summary">
+      <p class="kicker">Conditions astronomiques</p>
+      <h2>{{ conditions.label() }}</h2>
+      <p>Horizon dégagé supposé · hors nuages</p>
+      <div class="row rule between"><span>Soleil</span><b class="warm">{{ sunAltitudeDeg().toFixed(1) }}° · {{ compassDirection(sun().azimuth) }} {{ sun().azimuth.toFixed(0) }}°</b></div>
+      <div class="row rule between"><span>Nuit astronomique</span><b>{{ time.format(core.day().astronomical.dusk) }}</b></div>
+      <div class="rule">
+        <a routerLink="/meteo">Activité géomagnétique ↗</a>
+        @if (weather.latest(); as kp) { <b> · Kp {{ kp.value }}</b><br><small>NOAA · {{ time.format(kp.time,'stamp') }} {{ weather.stale() ? '· ancien relevé' : '' }}</small> }
+        @else { <small> · {{ weather.kp.status() === 'loading' ? 'Chargement…' : 'Indisponible' }}</small> }
+      </div>
+    </article>
+  </div>
+  <div class="split">
+    <div class="panel">
+      <div class="row between"><h2>Prochains rendez-vous</h2><a routerLink="/eclipses">Éclipses ↗</a></div>
+      @for (e of events().slice(0,4); track $index) {
+        <a class="rule row between event" [routerLink]="e.link"><span>{{ e.title }}</span><small>{{ time.format(e.time,'stamp') }} ↗</small></a>
+      }
+    </div>
+    <div class="quick">
+      <a routerLink="/planetarium"><span>◎</span>Planétarium</a>
+      <a routerLink="/assistant"><span>✦</span>Lunaris AI</a>
+      <a routerLink="/satellites"><span>⌖</span>ISS & satellites</a>
+      <a routerLink="/photo"><span>◈</span>Photographie</a>
+    </div>
+  </div>
+  <div class="row jump">
+    <a routerLink="/" fragment="today">Éphémérides</a><a routerLink="/" fragment="solar-map">Carte solaire</a>
+    <a routerLink="/" fragment="moon">Cycle lunaire</a><a routerLink="/" fragment="sky">Ciel immersif</a><a routerLink="/" fragment="prieres">Prières</a>
+  </div>
+</section>
+<main class="theme-night">
+  <section class="today section" id="today">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Éphémérides</p>
+        <h2>Aujourd'hui à {{ selected().city }}</h2>
+        <p>{{ dateLabel() }}</p>
+      </div>
+      <div class="day-pill"><span>☀</span>{{ formatDuration(daylight()) }} de lumière</div>
+    </div>
+    <div class="stats-grid">
+      <article class="stat-card sunrise">
+        <div class="icon">↗</div>
+        <p>Lever du soleil</p>
+        <h3>{{ formatSkyTime(sun().sunrise) }}</h3><small>Aube civile · {{ formatSkyTime(sun().dawn) }}</small>
+      </article>
+      <article class="stat-card sunset">
+        <div class="icon">↘</div>
+        <p>Coucher du soleil</p>
+        <h3>{{ formatSkyTime(sun().sunset) }}</h3><small>Crépuscule civil · {{ formatSkyTime(sun().dusk) }}</small>
+      </article>
+      <article class="stat-card moon-card">
+        <app-moon-disc style="display:block;width:45px" [phase]="moon().phase" [fraction]="moon().illumination" />
+        <p>Lune</p>
+        <h3>{{ phaseName() }}</h3><small>{{ moon().illumination * 100 | number:'1.0-0' }} % illuminée</small>
+      </article>
+      <article class="stat-card time-card">
+        <div class="icon">◷</div>
+        <p>Midi solaire</p>
+        <h3>{{ formatSkyTime(sun().solarNoon) }}</h3><small>Le soleil au plus haut</small>
+      </article>
+    </div>
+    <app-sun-curve />
+    <div class="twilights">
+      @for (band of twilights();track band.name) {
+        <article>
+          <b>{{ band.name }}</b>
+          <span>Aube {{ time.format(band.times.dawn) }}</span>
+          <span>Soir {{ time.format(band.times.dusk) }}</span>
+        </article>
+      }
+    </div>
+    <small>Heures locales · un tiret indique que le seuil n’est pas franchi dans la journée.</small>
+  </section>
+
+  <section class="map-section section" id="solar-map">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Soleil & territoire</p>
+        <h2>Où regarder, maintenant ?</h2>
+        <p>La position s’actualise automatiquement selon {{ selected().city }}.</p>
+      </div>
+      <div class="day-pill"><span>⌖</span>{{ selected().latitude | number:'1.2-2' }}°, {{ selected().longitude |
+        number:'1.2-2' }}°</div>
+    </div>@defer (on viewport) { <app-solar-map [location]="selected()" [moment]="now()" /> }
+    @placeholder { <p>Carte solaire</p> } @error { <p>Carte indisponible</p> }
+  </section>
+
+  <section class="moon-section section" id="moon">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Lune & rythmes</p>
+        <h2>Suivre la Lune, nuit après nuit</h2>
+        <p>Position et cycle lunaire calculés pour {{ selected().city }}.</p>
+      </div>
+    </div>@defer (on viewport) { <app-moon-tracker [location]="selected()" [moment]="now()" /> }
+    @placeholder { <p>Calendrier lunaire</p> } @error { <p>Calendrier indisponible</p> }
+  </section>
+
+  <section class="sky section" id="sky">
+    <div class="sky-panel">
+      <div class="sky-copy">
+        <p class="eyebrow">Observation</p>
+        <h2>Le ciel en direct</h2>
+        <p>Une lecture vivante de la voûte céleste au-dessus de vous, calculée pour {{ selected().city }}.</p><button
+          class="ghost" type="button" (click)="openSkyImmersive()" [attr.aria-expanded]="skyImmersive()">Ouvrir la vue
+          immersive <span>↗</span></button>
+      </div>
+      <div class="sky-orbit">
+        <div class="orbit orbit-a"></div>
+        <div class="orbit orbit-b"></div>
+        <div class="earth">⌁</div>
+        <div class="moon-orbit">☾</div>
+        <div class="sun-orbit">☀</div><span class="orbit-label label-top">ZÉNITH</span><span
+          class="orbit-label label-left">OUEST</span><span class="orbit-label label-right">EST</span>
+      </div>
+    </div>
+    <div class="sky-details">
+      <div><span>Soleil</span><b>{{ sunAltitudeDeg() | number:'1.0-0' }}°</b><small>Azimut {{ sun().azimuth |
+          number:'1.0-0' }}° · {{ compassDirection(sun().azimuth) }}</small></div>
+      <div><span>Lune</span><b>{{ moonAltitudeDeg() | number:'1.0-0' }}°</b><small>Azimut {{ moon().azimuth |
+          number:'1.0-0' }}° · {{ compassDirection(moon().azimuth) }}</small></div>
+      <div><span>Illumination lunaire</span><b>{{ moon().illumination * 100 | number:'1.0-0' }}%</b><small>{{
+          phaseName() }}</small></div>
+    </div>
+  </section>
+
+  @if (skyImmersive()) {
+  <div class="sky-modal-backdrop" (click)="closeSkyImmersive()">
+    <section class="sky-immersive" role="dialog" aria-modal="true" aria-labelledby="sky-immersive-title"
+      (click)="$event.stopPropagation()">
+      <header class="immersive-header">
+        <div>
+          <p class="eyebrow">Ciel local · temps réel</p>
+          <h2 id="sky-immersive-title">{{ selected().city }} · {{ localSkyTime() }}</h2>
+          <p>{{ selected().latitude | number:'1.2-2' }}°, {{ selected().longitude | number:'1.2-2' }}° · {{
+            selected().timezone }}</p>
+        </div>
+        <button class="immersive-close" type="button" (click)="closeSkyImmersive()" aria-label="Fermer la vue immersive"
+          autofocus>✕</button>
+      </header>
+
+      <div class="immersive-dome" aria-label="Panorama du ciel avec la position du Soleil et de la Lune">
+        <div class="immersive-stars" aria-hidden="true"></div>
+        <span class="zenith-label">ZÉNITH · 90°</span>
+        <span class="cardinal cardinal-n1">N · 0°</span><span class="cardinal cardinal-e">E · 90°</span><span
+          class="cardinal cardinal-s">S · 180°</span><span class="cardinal cardinal-o">O · 270°</span><span
+          class="cardinal cardinal-n2">N · 360°</span>
+        <div class="altitude-guide guide-60"><span>60°</span></div>
+        <div class="altitude-guide guide-30"><span>30°</span></div>
+        <div class="immersive-horizon"><span>HORIZON · 0°</span></div>
+
+        <div class="sky-object sun-live" [class.below-horizon]="sun().altitude < 0" [style.left.%]="skyX(sun().azimuth)"
+          [style.top.%]="skyY(sun().altitude)">
+          <i>☀</i><strong>Soleil</strong><small>{{ sunAltitudeDeg() | number:'1.0-0' }}° · {{
+            compassDirection(sun().azimuth) }}</small>
+        </div>
+        <div class="sky-object moon-live" [class.below-horizon]="moon().altitude < 0"
+          [style.left.%]="skyX(moon().azimuth)" [style.top.%]="skyY(moon().altitude)">
+          <i>☾</i><strong>Lune</strong><small>{{ moonAltitudeDeg() | number:'1.0-0' }}° · {{
+            compassDirection(moon().azimuth) }}</small>
+        </div>
+        <div class="below-zone"><span>SOUS L’HORIZON</span></div>
+      </div>
+
+      <div class="immersive-readings">
+        <article><span>Soleil</span><b>{{ sunAltitudeDeg() | number:'1.1-1' }}°</b><small>{{
+            horizonLabel(sun().altitude) }} · azimut {{ sun().azimuth | number:'1.0-0' }}°</small></article>
+        <article><span>Lune</span><b>{{ moonAltitudeDeg() | number:'1.1-1' }}°</b><small>{{
+            horizonLabel(moon().altitude) }} · azimut {{ moon().azimuth | number:'1.0-0' }}°</small></article>
+        <article><span>Phase lunaire</span><b>{{ moon().illumination * 100 | number:'1.0-0' }}%</b><small>{{ phaseName()
+            }}</small></article>
+        <article><span>Lever / coucher Lune</span><b>{{ formatSkyTime(moon().rise) }} · {{ formatSkyTime(moon().set)
+            }}</b><small>Heure locale de {{ selected().city }}</small></article>
+      </div>
+      <p class="immersive-note">Position calculée pour le lieu sélectionné. La vue s’actualise automatiquement chaque
+        minute. Échap ferme cette fenêtre.</p>
+    </section>
+  </div>
+  }
+
+
+  <section class="prayer" id="prieres" [class.active]="prayerMode()">
+    <div><p class="eyebrow">Calcul solaire local</p><h2>Mode Ramadan & prières</h2>
+      <a routerLink="/reglages">Méthode et hautes latitudes ↗</a></div>
+    <button class="toggle" [attr.aria-pressed]="prayerMode()" (click)="prayerMode.set(!prayerMode())">
+      <i></i>{{ prayerMode() ? 'Activé' : 'Activer' }}
+    </button>
+    @if (prayerMode()) {
+      @let prayer = prayers();
+      <div class="prayer-times">
+        <span>Fajr <b>{{ time.format(prayer.fajr.time) }}{{ prayer.fajr.adjusted ? '*' : '' }}</b></span>
+        <span>Dhuhr <b>{{ time.format(prayer.dhuhr) }}</b></span>
+        <span>Asr <b>{{ time.format(prayer.asr) }}</b></span>
+        <span>Maghrib <b>{{ time.format(prayer.maghrib) }}</b></span>
+        <span>Isha <b>{{ time.format(prayer.isha.time) }}{{ prayer.isha.adjusted ? '*' : '' }}</b></span>
+      </div>
+      <small>* Ajustement de haute latitude · — horaire indisponible</small>
+    }
+  </section>
+</main>

@@ -1,0 +1,31 @@
+:host {background:transparent}
+.overview h1 span {font:400 17px 'DM Sans',sans-serif;letter-spacing:0;color:var(--muted)}
+.overview h1 {margin-bottom:8px}
+.overview .lunar-feature {display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden;
+  background:radial-gradient(circle at 82% 45%,#52579b70,transparent 42%),linear-gradient(130deg,#13274b,#171d42 50%,#2a2353)}
+.lunar-feature:before {content:'';position:absolute;inset:0;opacity:.32;z-index:-1;
+  background:radial-gradient(1px 1px at 40% 20%,#fff,transparent) 0 0/71px 51px,radial-gradient(1.8px 1.8px at 80% 60%,#ccdafe,transparent) 8px 10px/133px 81px}
+.lunar-feature app-moon-disc {position:absolute;right:3%;width:42%;max-width:280px;z-index:-1}
+.lunar-feature .copy {max-width:60%}
+.lunar-feature h2 {font:500 clamp(23px,2.4vw,38px)/1.13 'Playfair Display',serif;margin-bottom:8px}
+.phase-dates {display:grid;margin:15px 0 21px;gap:3px;font-size:14px}
+.phase-dates small:nth-of-type(2){margin-top:8px}
+.overview .summary .rule,.event,.lunar-feature a {font-size:14px}
+.overview.daylight .summary {background:radial-gradient(ellipse at 100% 0,#feac5629,transparent 70%),#15223f}
+.twilights {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:16px 0 10px}
+.twilights article {display:grid;gap:6px;background:#14213b;border:1px solid #314364;border-radius:14px;padding:16px}
+.twilights b {color:#e4ecff;font:500 15px 'DM Sans',sans-serif}
+.twilights span,.twilights+small {font-size:13px;color:#abbedb}
+.quick {display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.quick a {display:grid;align-content:center;gap:6px;padding:16px;background:linear-gradient(130deg,#172545,#191837);
+  border-radius:17px;border:1px solid var(--line);font-size:14px;color:#e8efff;transition:transform .18s}
+.quick span {font-size:28px;line-height:1;color:#90baff}
+.quick a:nth-child(2) span,.quick a:nth-child(3) span {color:#c1a2ff}
+.quick a:hover {text-decoration:none;transform:translateY(-2px);border-color:#6183bb}
+.jump a {padding:6px 12px;border-radius:10px;font-size:13px;background:#162443}
+main.theme-night,main.theme-night .section {background:transparent;color:#eef4ff}
+main .section {padding-block:32px;scroll-margin-top:64px}
+main .section h2,.prayer h2 {font-size:clamp(24px,3vw,38px)}
+.prayer a {color:#aed3ff}
+.prayer .prayer-times {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+@media(max-width:500px){.lunar-feature .copy{max-width:72%}.lunar-feature app-moon-disc{top:20px;right:1%;width:32%}.phase-dates{font-size:13px}}

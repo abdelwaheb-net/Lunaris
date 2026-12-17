@@ -1,7 +1,8 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
+import { inject, AfterViewInit, ChangeDetectionStrategy, Component, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import { DecimalPipe, NgStyle } from '@angular/common';
 import * as L from 'leaflet';
-import * as SunCalc from 'suncalc';
+import { SolarCalculationsService } from '../../core/luminaries.service';
+import { AstronomyService } from '../../core/astronomy.service';
 import { Location } from '../../models/astronomy.models';
 
 @Component({ selector: 'app-solar-map', changeDetection: ChangeDetectionStrategy.OnPush, imports: [DecimalPipe, NgStyle], templateUrl: './solar-map.component.html', styleUrl: './solar-map.component.css' })
@@ -12,6 +13,8 @@ export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   protected altitude = 0;
   protected bearing = 0;
   protected localClock = '';
+  private readonly solar = inject(SolarCalculationsService);
+  private readonly astronomy = inject(AstronomyService);
   private map?: L.Map;
   private marker?: L.CircleMarker;
   private nightLayers: L.Layer[] = [];
@@ -28,11 +31,11 @@ export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['location'] && !changes['moment']) return;
-    const position = SunCalc.getPosition(this.moment, this.location.latitude, this.location.longitude);
+    const position = this.astronomy.sun(this.moment, this.location);
     this.altitude = position.altitude * 180 / Math.PI;
-    this.bearing = (position.azimuth * 180 / Math.PI + 180 + 360) % 360;
+    this.bearing = position.azimuth;
     this.localClock = new Intl.DateTimeFormat('fr-FR', {
-      timeZone: this.location.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit'
+      timeZone: this.location.timezone, hour: '2-digit', minute: '2-digit'
     }).format(this.moment);
     if (this.map) this.updateMap();
   }
@@ -73,7 +76,7 @@ export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (!this.map) return;
     this.nightLayers.forEach(layer => layer.remove());
     this.nightLayers = [];
-    const solar = this.solarCoordinates(this.moment);
+    const solar = this.solar.subsolarPoint(this.moment);
     const nightStyle: L.PathOptions = { color: '#0a1028', weight: 0, fillColor: '#0a1028', fillOpacity: .62, interactive: false };
     if (Math.abs(solar.declination) < .5) {
       const dawn = this.wrapLongitude(solar.longitude - 90);
@@ -90,16 +93,6 @@ export class SolarMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       terminator.push([Math.max(-89.9, Math.min(89.9, latitude)), longitude]);
     }
     this.nightLayers = [L.polygon([[pole, -180], [pole, 180], ...terminator], nightStyle).addTo(this.map)];
-  }
-
-  private solarCoordinates(date: Date): { declination: number; longitude: number } {
-    const yearStart = Date.UTC(date.getUTCFullYear(), 0, 0);
-    const day = (date.getTime() - yearStart) / 86_400_000;
-    const minutes = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
-    const gamma = 2 * Math.PI / 365 * (day - 1 + (minutes / 60 - 12) / 24);
-    const declination = (.006918 - .399912 * Math.cos(gamma) + .070257 * Math.sin(gamma) - .006758 * Math.cos(2 * gamma) + .000907 * Math.sin(2 * gamma) - .002697 * Math.cos(3 * gamma) + .00148 * Math.sin(3 * gamma)) * 180 / Math.PI;
-    const equation = 229.18 * (.000075 + .001868 * Math.cos(gamma) - .032077 * Math.sin(gamma) - .014615 * Math.cos(2 * gamma) - .040849 * Math.sin(2 * gamma));
-    return { declination, longitude: this.wrapLongitude((720 - minutes - equation) / 4) };
   }
 
   private wrapLongitude(longitude: number): number { return ((longitude + 540) % 360) - 180; }

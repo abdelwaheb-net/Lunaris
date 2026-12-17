@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { DecimalPipe, NgStyle } from '@angular/common';
-import * as SunCalc from 'suncalc';
+import { lunarLight } from '../../core/ephemeris';
 import { Location, MoonData } from '../../models/astronomy.models';
 import { AstronomyService } from '../../core/astronomy.service';
 
@@ -177,15 +177,13 @@ export class MoonTrackerComponent implements OnChanges {
   }
 
   private refreshCurrent(): void {
-    const position = SunCalc.getMoonPosition(this.moment, this.location.latitude, this.location.longitude);
-    const illumination = SunCalc.getMoonIllumination(this.moment);
-    this.altitude = position.altitude * 180 / Math.PI;
-    this.bearing = (position.azimuth * 180 / Math.PI + 180 + 360) % 360;
-    this.illumination = illumination.fraction * 100;
-    this.phaseName = this.astronomy.phaseName(illumination.phase);
-    this.currentIcon = this.moonIcon(illumination.phase);
-    const today = this.localDateParts(this.moment);
-    this.todayMoon = this.astronomy.moonForCalendarDate(today.year, today.month, today.day, this.location);
+    const moon = this.astronomy.moon(this.moment, this.location);
+    this.altitude = moon.altitude * 180 / Math.PI;
+    this.bearing = moon.azimuth;
+    this.illumination = moon.illumination * 100;
+    this.phaseName = this.astronomy.phaseName(moon.phase);
+    this.currentIcon = this.moonIcon(moon.phase);
+    this.todayMoon = moon;
   }
 
   private rebuildCalendars(): void {
@@ -206,15 +204,12 @@ export class MoonTrackerComponent implements OnChanges {
   }
 
   private buildDay(year: number, month: number, day: number): MoonDay {
-    // Noon UTC is sufficient for a stable daily phase thumbnail; precise rise/set
-    // and illumination are recalculated at local noon when the user selects it.
-    const sample = new Date(Date.UTC(year, month, day, 12));
-    const illumination = SunCalc.getMoonIllumination(sample);
-    const phase = illumination.phase;
+    const sample = this.astronomy.calendarNoon(year, month, day, this.location);
+    const { phase, illumination } = lunarLight(sample);
     const key = this.key(year, month, day);
     return {
       year, month, day, key, phase,
-      illumination: illumination.fraction,
+      illumination,
       name: this.astronomy.phaseName(phase),
       icon: this.moonIcon(phase),
       today: key === this.todayKey,

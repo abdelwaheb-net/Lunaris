@@ -1,0 +1,58 @@
+import { Component, inject } from '@angular/core';
+import { LocationService, City } from '../core/location.service';
+import { Remote } from '../core/remote';
+
+@Component({
+  selector: 'app-location-picker',
+  template: `
+    <button class="location-pick" popovertarget="locations" aria-label="Choisir un lieu">
+      <svg viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>
+      <span>{{ places.selected().city }}</span> ⌄
+    </button>
+    <div popover id="locations" #panel>
+      <form (submit)="$event.preventDefault(); search(q.value)">
+        <input #q type="search" placeholder="Ville, pays…" aria-label="Ville" autofocus required minlength="2"
+          (input)="schedule(q.value)" />
+        <button>Rechercher</button>
+      </form>
+      @switch (results.status()) {
+        @case ('loading') { <p>Recherche…</p> }
+        @case ('error') { <p>Recherche indisponible.</p> }
+        @case ('empty') { <p>Aucune ville trouvée.</p> }
+        @case ('idle') { <p>{{ places.saved().length ? 'Favoris' : 'Recherchez une ville ou choisissez un point sur la carte.' }}</p> }
+      }
+      @for (place of results.data() ?? places.saved(); track $index) {
+        <button class="result" (click)="places.selected.set(place); panel.hidePopover(); q.value = ''; schedule('')">
+          <b>{{ place.city }}</b> {{ place.country }} · {{ place.timezone }}
+          <small>{{ place.latitude.toFixed(3) }}°, {{ place.longitude.toFixed(3) }}°</small>
+        </button>
+      }
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo / GeoNames</a>
+    </div>`,
+  styles: [`
+    button,input { font:inherit; border:0; border-radius:10px; background:#182444; color:inherit; cursor:pointer; padding:10px 12px }
+    .location-pick { display:flex;align-items:center;gap:8px; background:#111c34; border:1px solid #304164; font-size:14px }
+    span {max-width:min(24vw,230px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    svg { width:17px;height:17px;fill:none;stroke:#9abfff;stroke-width:1.7 }
+    #locations { position:fixed;margin:0;inset:68px 15px auto auto; width:min(360px,100vw - 60px);max-height:72dvh;
+      background:#101932;border:1px solid #39486a;border-radius:16px;padding:14px;color:white;box-shadow:0 24px 60px #03061299 }
+    form { display:flex;gap:6px;margin-bottom:12px } input { flex:1;min-width:0;background:#070f21;cursor:text }
+    .result { width:100%;text-align:left;background:none;font-size:14px;line-height:1.6 } .result:hover {background:#223052}
+    small {display:block} p,small,a {color:#acbfde;font-size:12px}
+  `]
+})
+export class LocationPickerComponent {
+  readonly places = inject(LocationService);
+  readonly results = new Remote<City[]>();
+  private timer?: number;
+  schedule(value: string) {
+    clearTimeout(this.timer);
+    this.results.clear();
+    if (value.trim().length >= 2) this.timer = window.setTimeout(() => this.search(value), 350);
+  }
+  search(value: string) {
+    clearTimeout(this.timer);
+    void this.results.load(signal => this.places.cities(value,signal));
+  }
+  ngOnDestroy() { clearTimeout(this.timer); }
+}

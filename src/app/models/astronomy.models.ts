@@ -8,11 +8,11 @@ export interface Location {
 }
 
 export interface SunData {
-  sunrise: Date;
-  sunset: Date;
-  dawn: Date;
-  dusk: Date;
-  solarNoon: Date;
+  sunrise: Date | null;
+  sunset: Date | null;
+  dawn: Date | null;
+  dusk: Date | null;
+  solarNoon: Date | null;
   dayLength: number;
   altitude: number;
   azimuth: number;

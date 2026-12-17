@@ -1,20 +1,10 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { AppComponent } from './app/app.component';
+import { routes } from './app/routes';
 
 bootstrapApplication(AppComponent, {
-  providers: [
-    provideRouter([
-      { path: '', pathMatch: 'full', title: 'Lunaris — Le ciel, ici et maintenant', children: [] },
-      {
-        path: 'observatoire',
-        title: 'Observatoire terrestre 3D · Lunaris',
-        loadComponent: async () => {
-          // Resolve workers, textures and star catalogues before evaluating Cesium.
-          Object.assign(window, { CESIUM_BASE_URL: new URL('cesium/', document.baseURI).href });
-          return (await import('./app/features/observatory/observatory.component')).ObservatoryComponent;
-        }
-      }
-    ])
-  ]
+  providers: [provideRouter(routes, withInMemoryScrolling({
+    scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled'
+  }))]
 }).catch(err => console.error(err));

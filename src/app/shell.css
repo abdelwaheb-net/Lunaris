@@ -1,0 +1,41 @@
+:host { display:block; min-height:100dvh; background:radial-gradient(ellipse at 70% 5%,#16264e77, transparent 52%),#070c1a; color:#f1f5ff }
+.shell { --rail:220px; margin-left:var(--rail); min-height:100dvh }
+.shell.immersive { margin:0 }
+a { text-decoration:none;color:inherit }
+button { background:none;border:none;cursor:pointer;color:inherit;font:inherit }
+svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none }
+aside { position:fixed;left:0;inset-block:0;width:var(--rail);z-index:60;overflow:auto;scrollbar-width:thin;
+  padding:0 14px 26px;box-sizing:border-box;background:linear-gradient(165deg,#111a35,#080e20 48%);border-right:1px solid #23304d }
+.logo { display:flex;align-items:center;gap:10px;height:76px;font-size:23px;font-weight:650;letter-spacing:-1px;padding:0 9px }
+.logo i { height:30px;width:30px;border-radius:50%;box-shadow:inset 7px -4px 0 #b5c8ff;transform:rotate(-25deg);position:relative }
+.logo i:after { content:'✦';font-style:normal;position:absolute;top:1px;right:-2px;font-size:15px;color:#a28aff }
+sup { color:#b3a2ff;font:11px 'DM Mono',monospace;align-self:flex-start;margin-top:22px;letter-spacing:0 }
+nav small { display:block;margin:19px 13px 7px;font-weight:600;font-size:10px;text-transform:uppercase;color:#8293b8;letter-spacing:2px }
+nav a { display:flex;align-items:center;gap:12px;padding:0 12px;height:clamp(35px,4.8vh,46px);border-radius:10px;font-size:14px;color:#b4c1df;transition:background .2s,color .2s }
+a:hover,button:hover { color:#fff;background:#738bd819 }
+nav .current { background:linear-gradient(95deg,#294578,#40346a80);color:white;box-shadow:inset 3px 0 #87b5ff }
+.current svg { color:#a6c9ff } nav b { margin-left:auto;color:#ffda93 }
+nav[dir=rtl] small {letter-spacing:0;font-size:13px}
+nav[dir=rtl] b {margin:0 auto 0 0}
+header { display:flex;align-items:center;gap:14px;padding:12px clamp(14px,3vw,55px);box-sizing:border-box;
+  border-bottom:1px solid #718eff21;background:#080f21e8;backdrop-filter:blur(18px);position:sticky;top:0;z-index:35;min-height:70px }
+.zone,footer { color:#93a4c7;font-size:12px }
+time { margin-left:auto;display:flex;gap:9px;align-items:center;font:14px 'DM Mono',monospace }
+time i { width:6px;height:6px;border-radius:50%;background:#66efce;box-shadow:0 0 9px #42e7b9 }
+header a,.map { display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid #304266;border-radius:10px;font-size:13px;white-space:nowrap }
+header a { background:#244382;border-color:#4676c7 }
+.banner { padding:9px 4%;color:#ffe1ab;background:#46344c;display:flex;justify-content:space-between }
+.menu { display:none }
+.live-dialog {width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#090e23;color:white}
+.live-dialog>p { text-align:center;margin-top:40vh }
+footer { padding:26px;text-align:center } footer a { color:#abcaff }
+@media(max-width:1100px) { .zone {display:none} }
+@media(max-width:940px) {
+  .shell {margin:0} .menu {display:block;font-size:21px} aside {display:none} .expanded aside {display:block}
+  .scrim {position:fixed;inset:0;background:#030714aa;z-index:55}
+}
+@media(max-width:680px) {
+  header { gap:6px;padding-inline:8px;min-height:62px } header a,.map {padding:9px;font-size:12px} .map span {display:none}
+  time {font-size:12px} time i { display:none }
+}
+@media(max-width:470px) {time {display:none}.map {margin-left:auto}header a {padding-inline:6px}}
