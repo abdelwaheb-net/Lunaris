@@ -1,0 +1,120 @@
+<main class="module stack">
+  @let m=model();
+  <header>
+    <p class="kicker">{{ m.domain }} · {{ m.fidelity }} · v{{ m.version }}</p>
+    <h1>{{ section.title }}</h1>
+    <div class="row"><a routerLink="/modeles">Registre →</a><a routerLink="/modelisation">Assistance scientifique →</a>
+      <a routerLink="/calculs">File de calcul →</a></div>
+  </header>
+  @if(models.length>1){
+    <div class="row">@for(choice of models;track choice.id){
+      <button [attr.aria-pressed]="m.id===choice.id" (click)="choose(choice)">{{ choice.name }}</button>
+    }</div>
+  }
+  <div class="studio">
+    <article class="panel stack">
+      <div class="row between"><h2>{{ m.name }}</h2>
+        <button [attr.aria-pressed]="db.favorites().includes(m.id)" (click)="db.favorite(m.id)">★ Favori</button></div>
+      <p>{{ m.description }}</p>
+      @if(m.id==='encounter'){<small>Pour étudier le rapprochement avant une fusion mineure, utilisez le modèle de friction dynamique.</small>}
+      <label>Expérience<input #title [value]="spec().name" maxlength="90" (input)="name(title.value)"></label>
+      @if(m.id==='world'){
+        <div class="row"><a routerLink="/exoplanetes">Choisir une exoplanète →</a>
+          <button (click)="importPlanet()">Initialiser avec {{ catalogue.current().name }}</button></div>
+        <small>Cette action reprend les champs disponibles et réinitialise les autres. Les paramètres du catalogue peuvent être estimés.</small>
+      }
+      <div class="parameters">
+        @for(f of m.fields;track f.key){
+          <label>{{ f.label }} @if(!f.choices){({{ f.unit }})}
+            @if(f.choices;as options){
+              <select #pick (change)="set(f.key,+pick.value)">
+                @for(opt of options;track opt){<option [value]="$index" [selected]="spec().params[f.key]===$index">{{ opt }}</option>}
+              </select>
+            }@else{
+              <input #num type="number" step="any" [attr.min]="f.min" [attr.max]="f.max" [value]="spec().params[f.key]" (input)="set(f.key,num.valueAsNumber)">
+              <small>{{ f.min }} à {{ f.max }}</small>
+            }
+          </label>
+        }
+      </div>
+      @if(m.id==='world'){
+        <small>Les quatre écarts sont des amplitudes positives ou nulles. Zéro garde la valeur centrale de ce côté. Vérifiez ces écarts après avoir modifié la masse ou le rayon.</small>
+      }
+      <small>{{ spec().source }}</small>
+      @if(issue()){<p role="alert" class="warm">{{ issue() }}</p>}
+      <div class="row">
+        <button class="primary" [disabled]="!!issue()||!spec().name.trim()" (click)="db.run(spec())">Lancer le calcul</button>
+        <button (click)="reset()">Valeurs initiales</button>
+      </div>
+      <small>{{ m.resources }} · calcul à la demande</small>
+      @if(db.message()){<p role="status">{{ db.message() }}</p>}
+      @for(j of runs();track j.id){
+        @if(!j.result){
+          <div class="row"><span>{{ j.spec.name }} · {{ j.status }}</span>
+            @if(!j.finished){<progress [value]="j.progress" max="100"></progress><button (click)="db.pool.cancel(j.id)">Annuler</button>}
+            @else {<button (click)="db.run(j.spec)">Relancer</button>}
+          </div>
+        }
+      }
+    </article>
+    <div class="stack results">
+      @if(active();as r){
+        @let out=r.result!;
+        <article class="panel stack">
+          <div class="row between"><p class="kicker">Résultat calculé · {{ stamp(r.at) }}</p>
+            <a routerLink="/provenance" [queryParams]="{dossier:r.trace}">Provenance →</a></div>
+          <h2>{{ r.spec.name }}</h2>
+          @if(modified()){<small>Le tracé utilise les paramètres enregistrés lors du calcul. Relancez après modification.</small>}
+          <details><summary>Entrées de cette exécution</summary>
+            <p>{{ r.spec.source }}</p>
+            @for(f of m.fields;track f.key){<small>{{ f.label }} · {{ r.spec.params[f.key] }} {{ f.unit }}<br></small>}
+          </details>
+          @if(out.metrics.length){
+            <div class="readings">@for(k of out.metrics;track k.label){<div><small>{{ k.label }}</small><b>{{ fmt(k.value) }} {{ k.unit }}</b></div>}</div>
+          }
+          @for(note of out.notes;track note){<p class="warm">{{ note }}</p>}
+          @if(visual.includes(m.id)){
+            @for(scene of [r];track scene.id){<app-cosmic-viewer [run]="scene"/>}
+          }
+          <label>Grandeur<select #curve (change)="metric.set(+curve.value)">
+            @for(c of out.curves;track c.label){<option [value]="$index" [selected]="$index===metric()">{{ c.label }} · {{ c.unit }}</option>}
+          </select></label>
+          @if(finished().length>1){
+            <label>Superposer une autre exécution<select #second (change)="other.set(second.value)">
+              <option value="">Aucune</option>
+              @for(j of finished();track j.id){@if(j!==r){<option [value]="j.id" [selected]="j.id===other()">{{ j.spec.name }} · {{ stamp(j.at) }}</option>}}
+            </select></label>
+            @if(overlay();as j){
+              @for(f of m.fields;track f.key){@if(r.spec.params[f.key]!==j.spec.params[f.key]){
+                <small>{{ f.label }} · {{ r.spec.params[f.key] }} / {{ j.spec.params[f.key] }} {{ f.unit }}</small>}}
+            }
+          }
+          <app-science-plot [lines]="lines()" [xlabel]="out.x.label+' ('+out.x.unit+')'" [ylabel]="out.curves[metric()].label+' ('+out.curves[metric()].unit+')'"/>
+          <div class="row">
+            <button (click)="db.export(r)">Exporter JSON</button>
+            <a routerLink="/confrontation" (click)="db.selected.set(r.id)">Comparer à des observations →</a>
+            @if(visual.includes(m.id)){<a routerLink="/immersion" (click)="db.selected.set(r.id)">Immersion →</a>}
+          </div>
+          <app-archive [capture]="capture"/>
+        </article>
+      }
+      <article class="panel stack">
+        <p class="kicker">Équations et domaine de validité</p><div class="equation">{{ m.formula }}</div>
+        <p>{{ m.validity }}</p><p class="info">{{ m.limits }}</p>
+        <small>Les incertitudes du modèle physique restent non quantifiées. Comparez plusieurs jeux de paramètres pour explorer la sensibilité. Les valeurs initiales sont illustratives.</small>
+        @if(m.id==='expansion'){<a routerLink="/chronologie">Comparer deux époques →</a>}
+        @if(m.id==='world'){<a routerLink="/exoplanetes">Examiner les incertitudes du catalogue →</a>}
+        @if(path==='physique'){
+          <details><summary>Constantes et conversions</summary><p>c = {{ constants.c }} m/s · GM☉ = {{ constants.gmSun }} m³/s² · 1 ua = {{ constants.au }} m · σ = {{ constants.sigma }} W m⁻² K⁻⁴.</p></details>
+        }
+        <div class="row">@for(url of m.references;track url){<a [href]="url" target="_blank" rel="noopener noreferrer">Référence {{ $index+1 }} ↗</a>}</div>
+      </article>
+      @if(finished().length){
+        <section class="panel stack"><h2>Reprendre une exécution</h2>
+          @for(j of finished();track j.id){<button class="run" [attr.aria-pressed]="j===active()" (click)="open(j)">{{ j.spec.name }}
+            <small>{{ stamp(j.at) }} · {{ j.spec.source }}</small></button>}
+        </section>
+      }
+    </div>
+  </div>
+</main>

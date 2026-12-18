@@ -9,8 +9,19 @@ interface NavigationLabels {
 
 export const navigationLabels: Record<Preferences['locale'], NavigationLabels> = {
   'fr-FR': {
-    sections: ['Réseau scientifique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
+    sections: ['Univers numérique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
+      'simulateur':'Simulateur cosmique',
+      'extremes':'Physique extrême',
+      'mondes':'Mondes planétaires',
+      'modelisation':'Modélisation assistée',
+      'galaxies':'Évolution galactique',
+      'espace-temps':'Espace-temps',
+      'confrontation':'Mesures et modèles',
+      'physique':'Physique fondamentale',
+      'immersion':'Immersion cosmique',
+      'calculs':'Centre de calcul',
+      'modeles':'Registre des modèles',
       agents:'Réseau d’agents', simulations:'Grille de simulations', federation:'Fédération scientifique',
       provenance:'Traçabilité et intégrité', coordination:'Coordination des sites',
       'recherche':'Centre de recherche',
@@ -32,7 +43,7 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
       'connaissances':'Graphe scientifique',
       'espace-profond':'Ciel profond',
       'decouverte':'Détection de candidats',
-      'chronologie':'Histoire de l’Univers',
+      'chronologie':'Temps cosmique',
       'conception':'Conception de mission',
       'defense':'Défense planétaire',
       'participer':'Science participative',
@@ -41,12 +52,23 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
     }
   },
   'en-GB': {
-    sections: ['Space ecosystem','Labs and tools','Observe','Community'], map:'Live map', globe:'3D Earth',
+    sections: ['Cosmic laboratory','Labs and tools','Observe','Community'], map:'Live map', globe:'3D Earth',
     destinations: {} // English route titles are the fallback.
   },
   'ar-TN': {
     sections: ['المنصة','الفهارس والحسابات','الرصد','المجتمع'], map:'الخريطة المباشرة', globe:'الأرض ثلاثية الأبعاد',
     destinations: {
+      'simulateur':'المحاكي الكوني',
+      'extremes':'الفيزياء القصوى',
+      'mondes':'العوالم الكوكبية',
+      'modelisation':'النمذجة الذكية',
+      'galaxies':'تطور المجرات',
+      'espace-temps':'الزمكان',
+      'confrontation':'القياس والمحاكاة',
+      'physique':'الفيزياء الأساسية',
+      'immersion':'الواقع الكوني',
+      'calculs':'مركز الحوسبة',
+      'modeles':'سجل النماذج',
       agents:'شبكة الوكلاء', simulations:'شبكة المحاكاة', federation:'اتحاد البحث',
       provenance:'المصدر والسلامة', coordination:'تنسيق الرصد', 'recherche':'مركز البحث',
       'reseau':'شبكة المراصد',

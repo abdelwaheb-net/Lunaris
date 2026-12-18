@@ -57,6 +57,7 @@ export class IntegrationsComponent{
     {name:'MAST',url:'https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html'}
   ];
   readonly services=[
+    {title:'Calcul scientifique distant',enabled:!!config.computing},
     {title:'Fédération et espaces privés',enabled:config.federation},
     {title:'Passerelle scientifique',enabled:!!config.gateway},
     {title:'Assistant génératif et recherche documentaire',enabled:!!config.assistant},

@@ -62,7 +62,7 @@ export class PulseComponent{
     {link:'/agents',title:'Agent actif',value:this.ai.active()||'Aucun',detail:this.ai.queue().length+' en file · '+this.ai.history().length+' revues'},
     {link:'/decouverte',title:'À examiner',value:this.candidates.pending().length,detail:this.candidates.watching()?'Veille autorisée':'Veille suspendue'},
     {link:'/evenements',title:'Signalements',value:this.events.rows().length,detail:'Archives incluses · '+this.events.updates()+' changements'},
-    {link:'/simulations',title:'Calculs en cours',value:this.grid.running(),detail:this.grid.jobs().length+' scénarios en mémoire'},
+    {link:'/simulations',title:'Calculs orbitaux',value:this.grid.running(),detail:this.grid.jobs().length+' scénarios en mémoire'},
     {link:'/missions',title:'Fiches de mission',value:missions.length,detail:this.mission.selected().name}
   ]);
   stamp(t:number){return new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';}

@@ -6,7 +6,7 @@ import { Grid } from './grid';
   imports:[RouterLink],
   template:`
     <main class="module stack">
-      <header><p class="kicker">Universal Simulation Grid · deux workers locaux</p><h1>Expériences orbitales</h1>
+      <header><p class="kicker">Universal Simulation Grid · {{ db.pool.limit }} worker(s) partagé(s)</p><h1>Expériences orbitales</h1>
         <p>{{ assumptions }} Paramètres initiaux illustratifs, sans valeur prédictive pour une mission réelle.</p></header>
       <form class="panel stack" (submit)="$event.preventDefault();db.enqueue({name:name.value,model:model(),near:near.valueAsNumber,far:far.valueAsNumber,mass:model()==='Terre'?1:mass.valueAsNumber,steps:steps.valueAsNumber})">
         <div class="row">@for(m of modes;track m){<button type="button" [attr.aria-pressed]="model()===m" (click)="model.set(m)">{{ m }}</button>}</div>
@@ -35,8 +35,8 @@ import { Grid } from './grid';
                 @if(j.spec.model==='Planète'){<small>Flux à l’apocentre · {{ (100*j.spec.near*j.spec.near/j.spec.far/j.spec.far).toFixed(2) }} % du maximum</small>}
                 <div class="row"><button (click)="toggle(j.id)" [attr.aria-pressed]="ids().includes(j.id)">Comparer</button>
                   <button (click)="db.save(j)">Exporter</button></div>
-              }@else if(j.status==='Échec'){<button (click)="db.enqueue(j.spec)">Réessayer</button>}
-              @else {<progress max="100" [value]="j.progress"></progress>}
+              }@else if(j.status==='Échec'||j.status==='Annulé'){<button (click)="db.enqueue(j.spec)">Réessayer</button>}
+              @else {<progress max="100" [value]="j.progress"></progress><button (click)="db.pool.cancel(j.id)">Annuler</button>}
             </div>
           } @empty {<p>Aucun calcul lancé.</p>}
         </section>

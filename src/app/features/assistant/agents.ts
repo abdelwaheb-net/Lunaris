@@ -1,3 +1,4 @@
+import { Advisor } from '../cosmic/advisor';
 import { Injectable, Injector, inject } from '@angular/core';
 import { normalize } from '../../core/body-facts';
 import { ResearchState } from '../../core/research-state';
@@ -18,6 +19,7 @@ export class AiAgentRegistry {
   private readonly research=inject(ResearchState);
 
   readonly agents:Agent[]=[
+    ...inject(Advisor).tools,
     {name:'Astronomy Research',match:/recherche|bibliographie|catalogue|synthese/,run:async text=>{
       const {CosmicEntityService}=await import('../graph/cosmic-graph');
       const db=this.injector.get(CosmicEntityService);

@@ -1,3 +1,4 @@
+import { skills } from '../cosmic/advisor';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { normalize } from '../../core/body-facts';
 import { identifier } from '../../core/workspace';
@@ -10,6 +11,7 @@ import { OrbitalTrack } from '../satellites/satellites.service';
 import { exportJson } from '../../core/research-state';
 
 const capabilities:Record<string,string>={
+  ...skills,
   'Astronomy Research':'Références du graphe et synthèse','Solar':'Éphémérides solaires','Lunar':'Phases et éclipses',
   Planetary:'Visibilité des planètes',Observation:'Conditions locales',Exoplanet:'Catalogue et équilibre thermique',
   'Deep Space':'Objets et relations',Cosmology:'Chronologie documentée',Satellite:'Position SGP4 chargée',

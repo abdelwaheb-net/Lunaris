@@ -1,3 +1,4 @@
+import { ConsoleComponent } from '../cosmic/console.component';
 import { PulseComponent } from './pulse.component';
 import { Provenance } from '../../core/provenance';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -18,20 +19,20 @@ import { SpaceWeatherService } from '../space-weather/space-weather.service';
 import { Environment } from '../space-weather/environment';
 import { Briefing } from '../intelligence/briefing';
 
-const widgets=['Réseau','Planisphère','Chronologie','Sources','Activité'];
+const widgets=['Expériences','Réseau','Planisphère','Chronologie','Sources','Activité'];
 function preference(key:string,options:readonly string[],defaults:string[]){
   const list=stored(key);
   return Array.isArray(list)?options.filter(x=>list.includes(x)):defaults;
 }
 
 @Component({
-  imports:[PulseComponent,RouterLink,EarthMapComponent],
+  imports:[ConsoleComponent,PulseComponent,RouterLink,EarthMapComponent],
   template:`
   <main class="module stack command">
     <header>
       <div class="row between">
-        <div><p class="kicker">Lunaris 7.0 · The Autonomous Universe Network</p>
-          <h1>Centre de contrôle du réseau</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
+        <div><p class="kicker">Lunaris 8.0 · The Cosmic Digital Universe</p>
+          <h1>Centre de contrôle cosmique</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
         <div class="row">
           <button (click)="settings.set(!settings())" [attr.aria-expanded]="settings()">Personnaliser</button>
           <a routerLink="/astronomie" class="btn primary">Tableau astronomique ↗</a>
@@ -50,6 +51,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
         @if(temporary()){<small>Configuration temporaire dans cet onglet.</small>}
       </section>
     }
+    @if(show('Expériences')){<app-experiments/>}
     @if(show('Réseau')){<app-pulse/>}
     <section class="metrics">
       <a class="panel" routerLink="/meteo"><span>Activité solaire · GOES</span>
@@ -156,7 +158,7 @@ export class CommandComponent{
   readonly settings=signal(false);
   readonly temporary=signal(false);
   readonly widgets=widgets;
-  readonly visible=signal(preference('widgets7',widgets,['Réseau',...preference('widgets6',widgets.slice(1),widgets.slice(1))]));
+  readonly visible=signal(preference('widgets8',widgets,['Expériences',...preference('widgets7',widgets.slice(1),['Réseau',...preference('widgets6',widgets.slice(2),widgets.slice(2))])]));
   readonly filter=signal('');
   readonly choices=navigation.filter(r=>r.path!=='');
   readonly pinned=signal(preference('pins6',this.choices.map(r=>r.path),['jumeau','satellites','intelligence','projets','recherche']));
@@ -187,7 +189,7 @@ export class CommandComponent{
   toggle(w:string,favorite:boolean){
     const group=favorite?this.pinned:this.visible;
     group.update(list=>list.includes(w)?list.filter(x=>x!==w):[...list,w]);
-    this.temporary.set(!save(favorite?'pins6':'widgets7',group()));
+    this.temporary.set(!save(favorite?'pins6':'widgets8',group()));
   }
   constructor(){this.weather.refreshKp();}
   refresh(){this.ai.refresh();this.environment.aurora();this.weather.refresh('flares');}

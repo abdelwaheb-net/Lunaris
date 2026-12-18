@@ -13,7 +13,7 @@ import { Orchestrator } from './orchestrator';
         <div class="row"><button (click)="chosen.set(db.suggest(question.value))">Suggérer les agents</button>
           <label>Priorité<select #priority><option value="2">Normale</option><option value="3">Haute</option><option value="1">Basse</option></select></label>
           <button class="primary" [disabled]="!objective()||!chosen().length||db.queue().length>=12" (click)="db.submit(question.value,chosen(),+priority.value)">Lancer la revue · {{ chosen().length }}</button>
-          <a routerLink="/assistant">Assistant conversationnel →</a>
+          <a routerLink="/assistant">Assistant conversationnel →</a><a routerLink="/modelisation">Modélisation assistée →</a>
         </div>
         <div class="grid">@for(a of db.metrics();track a.name){
           <button class="agent" [attr.aria-pressed]="chosen().includes(a.name)" (click)="toggle(a.name)">

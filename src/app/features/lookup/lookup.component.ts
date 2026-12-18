@@ -1,3 +1,4 @@
+import { models } from '../cosmic/registry';
 import { Provenance } from '../../core/provenance';
 import { registry } from '../../core/registry';
 import { OrbitalTrack } from '../satellites/satellites.service';
@@ -22,6 +23,8 @@ import { CosmicEntityService } from '../graph/cosmic-graph';
         @for(r of routes();track r.path){
           <a [routerLink]="'/'+r.path" (click)="dismiss.emit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="r.icon"/></svg>{{ labels()[r.path]??r.title }}</a>
         }
+        @if(science().length){<p class="kicker">Modèles scientifiques</p>}
+        @for(m of science();track m.id){<a routerLink="/simulateur" [queryParams]="{model:m.id}" (click)="dismiss.emit()">{{ m.name }} <small>{{ m.domain }}</small></a>}
         @if(satellites().length){<p class="kicker">Satellites · ouvrir et charger les éléments</p>}
         @for(o of satellites();track o.id){
           <a routerLink="/satellites" (click)="track.query.set('');track.load(o);dismiss.emit()">{{ o.name }} <small>NORAD {{ o.id }}</small></a>
@@ -46,7 +49,7 @@ import { CosmicEntityService } from '../graph/cosmic-graph';
         @for(d of docs();track d.id){
           <a routerLink="/projets" [queryParams]="{projet:d.project,ressource:d.id}" (click)="dismiss.emit()">{{ d.title }}<small>{{ d.kind }} · v{{ d.version }}</small></a>
         }
-        @if(!runs().length&&!routes().length&&!feeds().length&&!satellites().length&&!entities().length&&!projects().length&&!docs().length){<p role="status">Aucune correspondance locale.</p>}
+        @if(!science().length&&!runs().length&&!routes().length&&!feeds().length&&!satellites().length&&!entities().length&&!projects().length&&!docs().length){<p role="status">Aucune correspondance locale.</p>}
       </div>
       <small>Entrée ouvre le premier résultat. Tab parcourt les liens.</small>
     </div>`,
@@ -68,6 +71,7 @@ export class LookupComponent{
   readonly labels=computed(()=>navigationLabels[this.preferences.value().locale].destinations);
   readonly query=signal('');
   readonly term=computed(()=>normalize(this.query()));
+  readonly science=computed(()=>this.term()?models.filter(m=>normalize(m.id+' '+m.name+' '+m.domain+' '+m.description).includes(this.term())):[]);
   readonly routes=computed(()=>this.term()?navigation.filter(r=>normalize([r.path,r.title,this.labels()[r.path]].join(' ')).includes(this.term())):
     navigation.filter(r=>['recherche','donnees','projets','pilotage','alertes'].includes(r.path)));
   readonly track=inject(OrbitalTrack);
