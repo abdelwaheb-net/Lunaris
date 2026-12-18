@@ -1,4 +1,5 @@
 import { DestroyRef, inject, signal } from '@angular/core';
+import { Channel, SyncLedger } from './registry';
 
 export type Status = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 export async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
@@ -21,13 +22,18 @@ export class Remote<T> {
   readonly fetched = signal(0);
   private request?: AbortController;
 
-  constructor() { inject(DestroyRef).onDestroy(() => this.request?.abort()); }
+  private readonly ledger:SyncLedger|undefined;
+  constructor(private readonly channel?:Channel) {
+    if(channel)this.ledger=inject(SyncLedger);
+    inject(DestroyRef).onDestroy(() => this.request?.abort());
+  }
 
   clear() {
     this.request?.abort();
     this.request = undefined;
     this.fetched.set(0);
     this.status.set('idle');
+    if(this.channel)this.ledger?.write(this.channel,'idle');
     this.data.set(null);
   }
 
@@ -35,6 +41,8 @@ export class Remote<T> {
     this.clear();
     const controller = this.request = new AbortController();
     this.status.set('loading');
+    const start=Date.now();
+    if(this.channel)this.ledger?.write(this.channel,'loading',start);
     const timer = window.setTimeout(() => controller.abort(), timeout);
     try {
       const result = await load(controller.signal);
@@ -47,6 +55,7 @@ export class Remote<T> {
       if (controller === this.request) this.status.set('error');
     } finally {
       window.clearTimeout(timer);
+      if(controller===this.request&&this.channel)this.ledger?.write(this.channel,this.status(),start);
     }
   }
 }

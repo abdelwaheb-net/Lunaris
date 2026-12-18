@@ -1,3 +1,5 @@
+import { registry } from '../../core/registry';
+import { OrbitalTrack } from '../satellites/satellites.service';
 import { Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { normalize } from '../../core/body-facts';
@@ -12,12 +14,20 @@ import { CosmicEntityService } from '../graph/cosmic-graph';
   template:`
     <div class="module">
       <div class="row between"><h2>Recherche globale</h2><button (click)="dismiss.emit()" aria-label="Fermer la recherche">Échap</button></div>
-      <input #field type="search" aria-label="Module, astre, mission ou projet" placeholder="Module, astre, mission ou projet…" maxlength="140"
+      <input #field type="search" aria-label="Module, satellite, source, astre ou projet" placeholder="Module, satellite, source, astre ou projet…" maxlength="140"
         (input)="query.set(field.value)" (keydown.enter)="first()">
       <div class="results" #list>
         @if(routes().length){<p class="kicker">{{ term()?'Espaces':'Accès rapide' }}</p>}
         @for(r of routes();track r.path){
           <a [routerLink]="'/'+r.path" (click)="dismiss.emit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="r.icon"/></svg>{{ labels()[r.path]??r.title }}</a>
+        }
+        @if(satellites().length){<p class="kicker">Satellites · ouvrir et charger les éléments</p>}
+        @for(o of satellites();track o.id){
+          <a routerLink="/satellites" (click)="track.query.set('');track.load(o);dismiss.emit()">{{ o.name }} <small>NORAD {{ o.id }}</small></a>
+        }
+        @if(feeds().length){<p class="kicker">Sources de données</p>}
+        @for(r of feeds();track r[0]){
+          <a routerLink="/echange" [queryParams]="{source:r[0]}" (click)="dismiss.emit()">{{ r[2] }} <small>{{ r[1] }}</small></a>
         }
         @if(entities().length){<p class="kicker">Catalogue chargé</p>}
         @for(e of entities();track e.name){
@@ -31,7 +41,7 @@ import { CosmicEntityService } from '../graph/cosmic-graph';
         @for(d of docs();track d.id){
           <a routerLink="/projets" [queryParams]="{projet:d.project,ressource:d.id}" (click)="dismiss.emit()">{{ d.title }}<small>{{ d.kind }} · v{{ d.version }}</small></a>
         }
-        @if(!routes().length&&!entities().length&&!projects().length&&!docs().length){<p role="status">Aucune correspondance locale.</p>}
+        @if(!routes().length&&!feeds().length&&!satellites().length&&!entities().length&&!projects().length&&!docs().length){<p role="status">Aucune correspondance locale.</p>}
       </div>
       <small>Entrée ouvre le premier résultat. Tab parcourt les liens.</small>
     </div>`,
@@ -55,6 +65,9 @@ export class LookupComponent{
   readonly term=computed(()=>normalize(this.query()));
   readonly routes=computed(()=>this.term()?navigation.filter(r=>normalize([r.path,r.title,this.labels()[r.path]].join(' ')).includes(this.term())):
     navigation.filter(r=>['recherche','donnees','projets','pilotage','alertes'].includes(r.path)));
+  readonly track=inject(OrbitalTrack);
+  readonly satellites=computed(()=>this.term()?this.track.catalogue().filter(o=>normalize(o.name+' '+o.id).includes(this.term())).slice(0,8):[]);
+  readonly feeds=computed(()=>this.term()?registry.filter(r=>normalize(r.slice(0,4).join(' ')).includes(this.term())).slice(0,7):[]);
   readonly entities=computed(()=>this.term()?this.graph.search(this.term(),'').slice(0,12):[]);
   readonly projects=computed(()=>this.workspace.projects().filter(p=>normalize(p.name).includes(this.term())).slice(0,8));
   readonly docs=computed(()=>this.term()?this.workspace.documents().filter(d=>normalize(d.title).includes(this.term())).slice(0,8):[]);

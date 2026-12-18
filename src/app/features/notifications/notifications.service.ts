@@ -16,15 +16,15 @@ export class NotificationService {
   private readonly events=inject(AstronomicalEventsService);
   readonly weather=inject(SpaceWeatherService);
   readonly types=Object.keys(alertTypes) as AlertKind[];
-  private readonly pins=signal<{site:string;time:number;title:string;campaign?:boolean}[]>([]);
+  private readonly pins=signal<{site:string;time:number;title:string;campaign?:boolean;link?:string}[]>([]);
   private readonly site=computed(()=>JSON.stringify([this.time.place().latitude,this.time.place().longitude,this.time.place().elevation]));
   pinned(time:number,title:string){
     return this.pins().some(p=>p.site===this.site()&&p.time===time&&p.title===title);
   }
-  togglePin(time:number,title:string,campaign=false){
+  togglePin(time:number,title:string,campaign=false,link?:string){
     const site=this.site(),selected=this.pinned(time,title);
     const keep=this.pins().filter(p=>p.time>Date.now()&&!(p.site===site&&p.time===time&&p.title===title));
-    if(!selected)keep.push({site,time,title,campaign});
+    if(!selected)keep.push({site,time,title,campaign,link});
     this.pins.set(keep);
     save('event-reminders',keep);
   }
@@ -48,7 +48,7 @@ export class NotificationService {
     const schedule=this.satellite();
     const passes=schedule && schedule.place===this.time.place() ? schedule.events : [];
     const pins=this.pins().filter(p=>p.site===this.site()&&p.time>now).map((p):SkyEvent=>({
-      time:p.time,title:p.title,type:'sky',link:p.campaign===true?'/pilotage':'/evenements',detail:'Rappel personnel'
+      time:p.time,title:p.title,type:'sky',link:p.campaign===true?'/pilotage':p.link==='/satellites'||p.link==='/defense'?p.link:'/evenements',detail:'Rappel personnel'
     }));
     return [...this.events.upcoming(),...passes,...this.showerList(),...bulletins]
       .filter(e=>enabled[e.type] && !pins.some(p=>p.time===e.time&&p.title===e.title) && (e.type==='space'?e.time<=now && now-e.time<60*minute:e.time>now))

@@ -3,6 +3,7 @@ import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { KM_PER_AU } from 'astronomy-engine';
 import { config } from '../../core/config';
 import { Remote, numeric, record } from '../../core/remote';
+import { NotificationService } from '../notifications/notifications.service';
 import { archive } from './esa';
 
 export interface Orbit {epoch:number;a:number;e:number;i:number;node:number;arg:number}
@@ -29,13 +30,45 @@ function parseCad(raw:unknown,kind:Approach['kind']):Approach[]{
   });
 }
 
-@Injectable()
+@Injectable({providedIn:'root'})
 export class NearEarthObjectsService{
   private readonly clock=inject(AstronomicalTimeService);
   private readonly today=computed(()=>new Date(this.clock.minute()).toISOString().slice(0,10));
   readonly available=!!config.gateway;
-  readonly feed=new Remote<{rows:Approach[];received:string}>();
+  readonly feed=new Remote<{rows:Approach[];received:string}>('cad');
+  readonly sentry=new Remote<{received:string;rows:{des:string;ip:number;span:string;last:string}[]}>('sentry');
+  readonly alerts=inject(NotificationService);
+  readonly comparison=signal<Approach[]>([]);
   readonly query=signal('');
+  readonly filterSentry=signal('');
+  readonly solutions=computed(()=>{
+    const filter=this.filterSentry().trim().toLowerCase().replaceAll(' ','');
+    return filter?this.sentry.data()?.rows.filter(o=>o.des.toLowerCase().replaceAll(' ','').includes(filter)).slice(0,20)??[]:[];
+  });
+  readSentry(){
+    if(!config.gateway||this.sentry.status()==='loading'||Date.now()-this.sentry.fetched()<60000)return;
+    const url=new URL(config.gateway.replace(/\/$/,'')+'/sentry',document.baseURI);
+    void this.sentry.load(async signal=>{
+      const res=await fetch(url,{mode:'same-origin',redirect:'error',signal});
+      if(!res.ok)throw new Error();
+      const data:unknown=await res.json();
+      if(!record(data)||!record(data['signature'])||data['signature']['version']!=='2.0'||!Array.isArray(data['data']))throw new Error();
+      const rows=data['data'].flatMap((r:unknown)=>{
+        if(!record(r)||typeof r['des']!=='string'||typeof r['range']!=='string')return [];
+        const ip=numeric(r['ip']);
+        return ip===null||ip<0||ip>1?[]:[{des:r['des'],ip,span:r['range'],last:String(r['last_obs']??'—')}];
+      });
+      if(data['data'].length&&!rows.length)throw new Error();
+      return {rows,received:res.headers.get('x-upstream-received')??'inconnue'};
+    },45000);
+  }
+  compare(row:Approach){
+    this.comparison.update(list=>list.includes(row)?list.filter(o=>o!==row):[...list,row].slice(-4));
+  }
+  review(row:Approach){
+    const time=Date.parse(row.date.slice(0,10)+'T00:00:00Z')-86400000;
+    return time>this.clock.now()?{time,title:'Revoir la fiche de '+row.name+' · veille du '+row.date.slice(0,10)}:null;
+  }
   readonly period=signal('');
   readonly kind=signal('');
   readonly selected=signal<Approach|null>(null);

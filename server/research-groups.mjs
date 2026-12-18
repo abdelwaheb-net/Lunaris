@@ -33,7 +33,7 @@ export function createResearchGroups({authenticate,consumeQuota,researchReposito
     if(write&&request.headers.get('origin')!==origin||request.headers.has('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin')return reply(403);
     try{
       const actor=await authenticate(request);
-      if(!actor?.id)return reply(401);
+      if(!actor?.id||typeof actor.id!=='string'&&!Number.isSafeInteger(actor.id))return reply(401);
       if(await consumeQuota(actor)!==true)return reply(429);
       let entries;
       if(write){try{entries=await parse(request);}catch{return reply(400);}}
@@ -42,12 +42,13 @@ export function createResearchGroups({authenticate,consumeQuota,researchReposito
         if(!['owner','editor','reader'].includes(role)||write&&role==='reader')return reply(403);
         if(!write){
           const rows=await db.latestBriefs(group,50);
-          return reply(200,{schema:'lunaris-brief-1',entries:rows.slice(0,50).map(brief)});
+          await db.audit({actor:actor.id,group,at:Date.now(),count:rows.length,action:'readBriefs'});
+          return reply(200,{schema:'lunaris-brief-1',role,entries:rows.slice(0,50).map(brief)});
         }
         const at=Date.now();
         for(const entry of entries)await db.appendBrief({group,author:actor.id,at,entry,state:'unverified'});
         await db.audit({actor:actor.id,group,at,count:entries.length,action:'appendBrief'});
-        return reply(201,{count:entries.length});
+        return reply(201,{role,count:entries.length});
       });
     }catch{return reply(503);}
   };

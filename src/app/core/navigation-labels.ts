@@ -9,18 +9,23 @@ interface NavigationLabels {
 
 export const navigationLabels: Record<Preferences['locale'], NavigationLabels> = {
   'fr-FR': {
-    sections: ['Plateforme','Catalogues et calculs','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
+    sections: ['Écosystème spatial','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
       'recherche':'Centre de recherche',
       'reseau':'Observatoires',
       'donnees':'Labo de données',
       'imagerie':'Imagerie',
       'signaux':'Analyse des signaux',
-      'projets':'Mes projets',
+      'projets':'Projets et collaboration',
       'pilotage':'Suivi des missions',
-      '':'Tableau de bord', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
-      planetarium:'Planétarium', assistant:'Intelligence universelle', meteo:'Météo spatiale', satellites:'Satellites',
-      jumeau:'Jumeau cosmique', missions:'Missions', exoplanetes:'Labo exoplanètes',
+      'intelligence':'Revue de mission',
+      'operations':'Atelier orbital 3D',
+      'echange':'Sources et données',
+      'ingenierie':'Ingénierie spatiale',
+      'astronomie':'Tableau astronomique',
+      '':'Centre de commande', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
+      planetarium:'Planétarium', assistant:'Intelligence universelle', meteo:'Environnement spatial', satellites:'Satellites',
+      jumeau:'Jumeau Terre et espace', missions:'Missions', exoplanetes:'Labo exoplanètes',
       evenements:'Événements', conditions:'Planifier la nuit', communaute:'Mon observatoire',
       'connaissances':'Graphe cosmique',
       'espace-profond':'Ciel profond',
@@ -34,7 +39,7 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
     }
   },
   'en-GB': {
-    sections: ['Platform','Catalogues and models','Observe','Community'], map:'Live map', globe:'3D Earth',
+    sections: ['Space ecosystem','Labs and tools','Observe','Community'], map:'Live map', globe:'3D Earth',
     destinations: {} // English route titles are the fallback.
   },
   'ar-TN': {
@@ -47,7 +52,12 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
       'signaux':'تحليل الإشارات',
       'projets':'مشاريع البحث',
       'pilotage':'متابعة المهام',
-      '':'لوحة التحكم', ciel:'مرصد السماء', lune:'القمر', systeme:'النظام الشمسي',
+      'intelligence':'تحليل المهمات',
+      'operations':'العمليات المدارية',
+      'echange':'مصادر البيانات',
+      'ingenierie':'هندسة الفضاء',
+      'astronomie':'اللوحة الفلكية',
+      '':'مركز القيادة', ciel:'مرصد السماء', lune:'القمر', systeme:'النظام الشمسي',
       jumeau:'التوأم الرقمي', missions:'المهمات', exoplanetes:'الكواكب الخارجية',
       evenements:'الأحداث', conditions:'تخطيط الرصد', communaute:'مرصدي',
       'connaissances':'المعرفة الكونية',

@@ -1,3 +1,4 @@
+import { DiscussionComponent } from './discussion.component';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -6,10 +7,10 @@ import { exportJson } from '../../core/research-state';
 import { Exchange } from './exchange';
 
 @Component({
-  imports:[RouterLink],providers:[Exchange],
+  imports:[RouterLink,DiscussionComponent],providers:[Exchange],
   template:`
     <main class="module stack">
-      <header><p class="kicker">Research Workspace · stockage local</p><h1>Projets scientifiques</h1>
+      <header><p class="kicker">Global Collaboration · stockage local</p><h1>Projets scientifiques</h1>
         <p>Le projet actif reçoit les résultats archivés depuis les laboratoires. La suppression des données du navigateur effacera les copies locales.</p></header>
       <details class="panel" [open]="!store.active()"><summary>Créer un projet</summary>
         <form class="stack" #project (submit)="$event.preventDefault();create(title.value,objective.value,project)">
@@ -26,6 +27,7 @@ import { Exchange } from './exchange';
           <div class="row"><a routerLink="/recherche">Rechercher →</a><a routerLink="/donnees">Laboratoire →</a>
             <a routerLink="/pilotage">Campagnes →</a><button (click)="manifest()">Exporter le rapport du projet</button></div>
         </article>
+        @for(active of [p];track active.id){<app-discussion/>}
         <div class="split">
           <section class="panel stack">
             <label>Ressources et versions · {{ store.documents().length }}<input type="search" #q [value]="query()" (input)="focusId.set('');query.set(q.value)" placeholder="Titre, catégorie ou contenu"></label>
@@ -72,13 +74,14 @@ import { Exchange } from './exchange';
           <div class="row"><button [disabled]="!exchange.selected().length" (click)="exchange.download()">Exporter la sélection</button>
             <label>Lire un partage JSON<input type="file" #shared accept=".json" [disabled]="exchange.busy()" (change)="exchange.importFile(shared.files?.[0]);shared.value=''"></label></div>
           @if(exchange.server){
-            <label>Groupe attribué par le serveur<input #room maxlength="80"></label>
-            <div class="row"><button (click)="exchange.sync(room.value,false)">Recevoir</button>
-              <button (click)="exchange.sync(room.value,true)" [disabled]="!exchange.selected().length">Proposer au groupe</button></div>
+            <label>Groupe attribué par le serveur<input #room maxlength="80" [disabled]="exchange.busy()" [value]="exchange.room()" (input)="exchange.change(room.value)"></label>
+            @if(exchange.role()){<p>Groupe {{ exchange.room() }} · rôle vérifié lors du dernier accès · {{ exchange.role() }}</p>}
+            <div class="row"><button [disabled]="exchange.busy()" (click)="exchange.sync(room.value,false)">Accéder au groupe et recevoir</button>
+              <button (click)="exchange.sync(room.value,true)" [disabled]="exchange.busy()||!exchange.selected().length||!exchange.role()||exchange.role()==='reader'">Proposer au groupe</button></div>
           } @else {<small>Collaboration par fichier. Aucun serveur de groupe configuré.</small>}
           <small role="status">{{ exchange.status() }}</small>
           @for(item of exchange.incoming();track $index){
-            <article class="rule"><b>{{ item.title }}</b><p class="body">{{ item.summary }}</p>
+            <article class="rule"><b>{{ item.title }}</b><p class="body">{{ item.summary }}</p><small>{{ item.method }} · {{ item.limits }}</small>
               <button (click)="exchange.keep(item)">Copier comme contribution non vérifiée</button></article>
           }
         </section>

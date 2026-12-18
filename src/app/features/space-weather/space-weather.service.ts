@@ -20,10 +20,10 @@ function rows(data:unknown) {
 @Injectable({providedIn:'root'})
 export class SpaceWeatherService {
   private readonly clock=inject(AstronomicalTimeService);
-  readonly kp=new Remote<Sample[]>();
-  readonly alerts=new Remote<Bulletin[]>();
-  readonly flares=new Remote<Bulletin[]>();
-  readonly cme=new Remote<Bulletin[]>();
+  readonly kp=new Remote<Sample[]>('kp');
+  readonly alerts=new Remote<Bulletin[]>('alerts');
+  readonly flares=new Remote<Bulletin[]>('flares');
+  readonly cme=new Remote<Bulletin[]>('cme');
   readonly latest=computed(()=>this.kp.data()?.at(-1));
   readonly stale=computed(()=>this.clock.minute()-(this.latest()?.time ?? 0)>6*hour);
 
@@ -42,6 +42,7 @@ export class SpaceWeatherService {
     });
   }
   refresh(which:'alerts'|'flares'|'cme') {
+    if(this[which].status()==='loading'||Date.now()-this[which].fetched()<minute)return;
     const utc=(ms:number)=>new Date(ms).toISOString().slice(0,10);
     const urls={
       alerts:config.noaa+'/products/alerts.json',

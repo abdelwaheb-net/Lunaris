@@ -60,7 +60,7 @@ export class OrbitalTransferEngine {
       source:sources.transfer.name+' · JPL · Astronomy Engine',method:'Demi-période de l’ellipse de Hohmann',
       uncertainty:'Écart aux éphémérides réelles non borné'
     };
-    return {...alignment,from,to,duration,trace,path,position,extent:Math.max(from.r,to.r),deltaV:impulse(from.r)+impulse(to.r)};
+    return {...alignment,from,to,duration,trace,path,position,extent:Math.max(from.r,to.r),departureDelta:impulse(from.r),c3:impulse(from.r)**2,deltaV:impulse(from.r)+impulse(to.r)};
   }
 }
 export type Transfer=NonNullable<ReturnType<OrbitalTransferEngine['calculate']>>;

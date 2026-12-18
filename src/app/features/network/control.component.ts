@@ -31,6 +31,12 @@ import { NetworkStore, Campaign, sameSite } from './network';
           <div class="row">@for(i of net.here();track i.id){
             <button type="button" [disabled]="i.status!=='Disponible'" [attr.aria-pressed]="gear().includes(i.id)" (click)="toggle(i.id)">{{ i.name }}</button>
           } @empty {<a routerLink="/reseau">Ajouter un instrument →</a>}</div>
+          <details><summary>Sites partenaires · instant commun</summary>
+            <p>Coordination locale, sans réservation distante. Chaque partenaire utilise la même date UTC.</p>
+            @for(p of net.sites().slice(1);track key(p)){
+              <label class="row"><input type="checkbox" [checked]="partners().includes(key(p))" (change)="participate(key(p))">{{ p.city }} · {{ p.timezone }}</label>
+            } @empty {<small>Enregistrez d’autres sites dans Observatoires.</small>}
+          </details>
           <button class="primary">Planifier</button><small role="status">{{ net.message() }}</small>
         </form>
         <aside class="panel stack">
@@ -52,6 +58,15 @@ import { NetworkStore, Campaign, sameSite } from './network';
             @for(g of c.goals;track $index;let index=$index){
               <label class="row"><input type="checkbox" [checked]="g.done" (change)="net.toggle(c,index)">{{ g.name }}</label>
             }
+            <details><summary>Sessions par site · carnet de campagne</summary>
+              @for(p of sites(c);track key(p)){
+                <div class="rule stack"><b>{{ p.city }} · {{ localDate(c.at,p) }} · {{ p.timezone }}</b>
+                  <label>Compte rendu ou résultat<textarea #note maxlength="1000"></textarea></label>
+                  <button (click)="net.journal(c,note.value,p);note.value=''">Consigner localement</button>
+                </div>
+              }
+              <small>Le résumé archivé inclut les quatre derniers comptes rendus. Vérifiez-les avant tout partage.</small>
+            </details>
             <details><summary>Historique · {{ c.log.length }}</summary>
               @for(op of c.log;track $index){<p>{{ stamp(op.time) }} UTC · {{ op.action }}</p>}</details>
             <div class="row">
@@ -78,13 +93,19 @@ export class ControlComponent{
   readonly tasks=computed(()=>this.net.campaigns().flatMap(c=>c.goals));
   readonly done=computed(()=>this.tasks().filter(g=>g.done).length);
   projectName(id:string){return this.net.projects.projects().find(p=>p.id===id)?.name??'Indépendant';}
-  same(c:Campaign){return sameSite(c.site,this.net.site());}
+  readonly partners=signal<string[]>([]);
+  key(p:Campaign['site']){return [p.latitude,p.longitude].join('/');}
+  participate(key:string){this.partners.update(list=>list.includes(key)?list.filter(v=>v!==key):[...list,key]);}
+  sites(c:Campaign){return [c.site,...(c.partners??[])];}
+  same(c:Campaign){return this.sites(c).some(p=>sameSite(p,this.net.site()));}
+  localDate(t:number,p:Campaign['site']){return new Date(t).toLocaleString('fr-FR',{timeZone:p.timezone});}
   stamp(t:number){return new Date(t).toISOString().slice(0,16).replace('T',' ');}
   label(c:Campaign){return c.mode+' · '+c.title;}
   toggle(id:string){this.gear.update(list=>list.includes(id)?list.filter(item=>item!==id):[...list,id]);}
   create(title:string,when:string,goals:string,virtual:boolean,project:string){
     const selected=this.net.here().filter(i=>this.gear().includes(i.id)).map(i=>i.id);
-    if(this.net.create(title,when,goals,virtual,selected,project))this.gear.set([]);
+    const partners=this.net.sites().slice(1).filter(p=>this.partners().includes(this.key(p)));
+    if(this.net.create(title,when,goals,virtual,selected,project,partners)){this.gear.set([]);this.partners.set([]);}
   }
   async archive(c:Campaign){
     try{await this.net.projects.append(this.net.report(c),c.project);this.message.set('Rapport déposé dans '+this.projectName(c.project));}

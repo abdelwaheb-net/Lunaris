@@ -1,3 +1,5 @@
+import { Environment } from './environment';
+import { EnvironmentComponent } from './environment.component';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { SpaceWeatherService } from './space-weather.service';
@@ -5,10 +7,10 @@ import { FeedStatusComponent } from '../../shared/feed-status.component';
 import { minute } from '../../core/config';
 
 @Component({
-  imports:[FeedStatusComponent],
+  imports:[FeedStatusComponent,EnvironmentComponent],
   template:`
     <main class="module stack">
-      <div class="row between"><h1>Météo spatiale</h1><button (click)="refresh()">Actualiser</button></div>
+      <div class="row between"><h1>Environnement spatial</h1><button (click)="refresh()">Actualiser</button></div>
       <div class="panel">
         <p class="kicker">Activité géomagnétique planétaire · NOAA SWPC</p>
         <app-feed-status [status]="weather.kp.status()" (retry)="weather.refreshKp(true)"/>
@@ -28,6 +30,7 @@ import { minute } from '../../core/config';
             'Les aurores restent surtout favorisées aux hautes latitudes.' }} Kp seul ne prédit pas une aurore locale.</p> }
         }
       </div>
+      <app-environment/>
       <div class="grid">
         @for (feed of feeds;track feed.key) {
           @let source = weather[feed.key];
@@ -51,6 +54,7 @@ import { minute } from '../../core/config';
 })
 export class SpaceWeatherComponent {
   readonly time=inject(AstronomicalTimeService);
+  readonly data=inject(Environment);
   readonly weather=inject(SpaceWeatherService);
   readonly feeds=[
     {key:'flares',title:'Éruptions · 7 jours',provider:'NOAA · GOES'},
@@ -62,5 +66,5 @@ export class SpaceWeatherComponent {
     const timer=window.setInterval(()=>this.refresh(),15*minute);
     inject(DestroyRef).onDestroy(()=>clearInterval(timer));
   }
-  refresh(){this.weather.refreshKp(true);for(const feed of this.feeds) this.weather.refresh(feed.key);}
+  refresh(){this.data.refresh();this.weather.refreshKp();for(const feed of this.feeds) this.weather.refresh(feed.key);}
 }

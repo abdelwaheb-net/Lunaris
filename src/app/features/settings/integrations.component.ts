@@ -9,7 +9,7 @@ import { eventURL } from '../lab/gwosc';
   selector:'app-integrations',imports:[RouterLink],
   template:`
     <section class="panel stack">
-      <h2>Sources et intégrations</h2>
+      <div class="row between"><h2>Sources et intégrations</h2><a routerLink="/echange">Journal des chargements →</a></div>
       <p>Les modes d’accès indiquent la configuration de cette installation. Chaque module signale les erreurs lors de la récupération des données.</p>
       <div class="grid">
         @for(feed of feeds;track feed.name){
@@ -37,6 +37,10 @@ import { eventURL } from '../lab/gwosc';
 export class IntegrationsComponent{
   private readonly bridge=inject(TELESCOPE,{optional:true});
   readonly feeds=[
+    {name:'CelesTrak · GP',url:'https://celestrak.org/NORAD/documentation/gp-data-formats.php',mode:'Éléments publics par NORAD ou groupe, TLE local et calcul SGP4.',route:'/satellites'},
+    {name:'Space-Track',url:'https://www.space-track.org/documentation',mode:'Compte et conditions spécifiques. Consultation externe uniquement.',route:'/satellites'},
+    {name:'NOAA · RTSW',url:'https://www.swpc.noaa.gov/products/real-time-solar-wind',mode:'Mesures du vent solaire et du champ interplanétaire.',route:'/meteo'},
+    {...sources.sentry,mode:config.gateway?'Passerelle de l’opérateur, catalogue en lecture seule.':'Consultation externe, passerelle à configurer.',route:'/defense'},
     {...sources.exoplanets,mode:'PS · extrait TRAPPIST-1 et TAP sur demande. PSCompPars · extrait et actualisation du catalogue.',route:'/recherche'},
     {...sources.weather,mode:'Prévisions publiques pour le site choisi.',route:'/reseau'},
     {...sources.kp,mode:'Activité géomagnétique · flux public.',route:'/meteo'},

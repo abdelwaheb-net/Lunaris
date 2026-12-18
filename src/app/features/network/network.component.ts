@@ -50,9 +50,11 @@ import { InstrumentTelemetry, NetworkStore } from './network';
           <div><b>{{ i.kind }} · {{ i.name }}</b><p>{{ i.profile }} · {{ planner.time.format(i.updated,'stamp') }}</p></div>
           <label>État déclaré<select #s [value]="i.status" (change)="net.mark(i,s.value)"><option>Disponible</option><option>Maintenance</option><option>Indisponible</option></select></label>
         </div>} @empty {<p>Aucun instrument enregistré ici.</p>}
+        <div class="row rule"><span class="kicker">Pont instrumental</span><span class="tag" role="status">{{ telemetry.status() }}</span></div>
         @if(telemetry.configured){
           <small>Instrument déterminé par le pont, indépendamment du site affiché. Relevé horodaté potentiellement ancien. Aucune commande physique.</small>
           <button [disabled]="telemetry.reading.status()==='loading'" (click)="telemetry.read()">Lire la télémétrie du pont configuré</button>
+          <button (click)="telemetry.reading.clear()">Fermer la consultation</button>
           <app-feed-status [status]="telemetry.reading.status()" (retry)="telemetry.read()"/>
           @if(telemetry.reading.data();as v){<p>{{ v.device }} · {{ planner.time.format(v.observed,'stamp') }} · hauteur {{ v.altitude }}° · azimut {{ v.azimuth }}°</p>}
         } @else {<small>ASCOM, Alpaca et INDI · aucun pont authentifié configuré. Aucune commande physique disponible.</small>}

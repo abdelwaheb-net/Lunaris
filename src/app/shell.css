@@ -64,3 +64,10 @@ header{z-index:45;box-shadow:0 12px 32px #06091733}
 nav .current{box-shadow:inset 3px 0 #76def4}
 nav[dir=rtl] .current{box-shadow:inset -3px 0 #76def4}
 @media(prefers-reduced-motion:reduce){nav a{transition:none}}
+.logo i:before{content:'';position:absolute;inset:9px -5px;border:1px solid #72e9f2aa;border-radius:100%;transform:rotate(-9deg)}
+.logo sup{color:#88eeff;background:#19607b44;border:1px solid #3cc0de4d}
+.signature{color:#97bada;letter-spacing:.16em;line-height:1.5}
+nav small{letter-spacing:1.5px;line-height:1.5}
+nav a.current{background:linear-gradient(105deg,#144060,#473470b3);border-color:#6dcbdf4d}
+nav a:focus-visible{outline-offset:-2px}
+@media(max-width:940px){.shell{--rail:min(285px,85vw)}nav a{min-height:44px}}

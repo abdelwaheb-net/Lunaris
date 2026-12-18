@@ -27,9 +27,12 @@ export class Exchange{
   readonly selected=signal<string[]>([]);
   readonly incoming=signal<Summary[]>([]);
   readonly status=signal('');
+  readonly role=signal('');
+  readonly room=signal('');
+  change(room:string){this.role.set('');this.room.set(room);this.incoming.set([]);this.status.set('');}
   readonly server=!!config.collaboration;
   readonly busy=signal(false);
-  reset(){this.selected.set([]);this.incoming.set([]);this.status.set('');}
+  reset(){this.change('');this.selected.set([]);this.incoming.set([]);this.status.set('');}
   toggle(id:string){
     if(this.selected().length>=50&&!this.selected().includes(id)){this.status.set('Limite de 50 entrées par envoi.');return;}
     this.selected.update(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
@@ -63,7 +66,8 @@ export class Exchange{
     }catch{this.status.set('Impossible de conserver la contribution.');}
   }
   async sync(room:string,send:boolean){
-    if(!config.collaboration||this.busy())return;
+    if(!config.collaboration||this.busy()||room!==this.room())return;
+    if(send&&!['owner','editor'].includes(this.role())){this.status.set('Consultez les droits du groupe avant tout envoi.');return;}
     if(!/^[\w-]{1,80}$/.test(room)){this.status.set('Identifiant de groupe invalide.');return;}
     if(send&&(!this.selected().length||!window.confirm('Envoyer les résumés sélectionnés au groupe '+room+' ?')))return;
     this.incoming.set([]);
@@ -74,12 +78,14 @@ export class Exchange{
       const response=await fetch(url,{method:send?'POST':'GET',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json'},body:send?JSON.stringify(this.packet()):undefined});
       if(!response.ok)throw new Error('Accès refusé ou service indisponible · '+response.status);
+      const body:unknown=await response.json();
+      if(!record(body)||typeof body['role']!=='string'||!['owner','editor','reader'].includes(body['role']))throw new Error('Rôle non vérifié.');
+      this.role.set(body['role']);
       if(!send){
-        const body:unknown=await response.json();
         this.incoming.set(record(body)&&Array.isArray(body['entries'])&&!body['entries'].length?[]:decode(body));
       }
       this.status.set(send?'Résumés transmis au groupe.':'Contributions reçues · aucune validation scientifique.');
-    }catch(e){this.status.set(e instanceof Error?e.message:'Service indisponible.');}
+    }catch(e){this.role.set('');this.status.set(e instanceof Error?e.message:'Service indisponible.');}
     finally{this.busy.set(false);}
   }
 }

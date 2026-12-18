@@ -1,3 +1,5 @@
+import { MissionStudies } from './studies';
+import { StudiesComponent } from './studies.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { dayMs } from '../../core/config';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
@@ -6,7 +8,7 @@ import { TrajectoryComponent } from './trajectory.component';
 
 interface Scenario {from:number;to:number;after:string;window:number;start:number;duration:number;deltaV:number}
 @Component({
-  imports:[TrajectoryComponent],
+  imports:[TrajectoryComponent,StudiesComponent],
   template:`
     <main class="module stack">
       <header><p class="kicker">Simulation pédagogique · transfert de Hohmann</p><h1>Mission Designer</h1></header>
@@ -32,6 +34,7 @@ interface Scenario {from:number;to:number;after:string;window:number;start:numbe
             }</div>
             <div class="metric">{{ m.duration.toFixed(1) }} j</div>
             <small>{{ m.trace.method }} · {{ m.trace.precision }} · {{ m.trace.uncertainty }}</small>
+            <p>C₃ estimé au départ · {{ m.c3.toFixed(2) }} km²/s²</p>
             <p>Δv héliocentrique idéal · {{ m.deltaV.toFixed(2) }} km/s</p>
             <div class="rule row between"><span>Départ</span><b>{{ utc(m.launches[window()]) }}</b></div>
             <div class="rule row between"><span>En vol</span><b>{{ utc(m.launches[window()]+progress()*m.duration*day/100) }}</b></div>
@@ -47,6 +50,7 @@ interface Scenario {from:number;to:number;after:string;window:number;start:numbe
               <td>{{ utc(s.start) }}</td><td>{{ s.duration.toFixed(1) }}</td><td>{{ s.deltaV.toFixed(2) }}</td></tr>}</tbody></table>
         </section>
       }
+      <app-studies [after]="after()"/>
       <article class="panel"><h2>Hypothèses et portée</h2>
         <p>Deux corps, orbites circulaires coplanaires, impulsions instantanées aux apsides. Longitudes initiales issues d’Astronomy Engine,
           rayons moyens J2000, puis mouvements uniformes. Le temps de vol vaut la moitié de la période de l’ellipse.
@@ -58,6 +62,7 @@ interface Scenario {from:number;to:number;after:string;window:number;start:numbe
     </main>`
 })
 export class DesignerComponent{
+  private readonly studies=inject(MissionStudies);
   readonly planets=destinations;
   readonly from=signal(2);
   readonly to=signal(3);
@@ -76,6 +81,9 @@ export class DesignerComponent{
   utc(t:number){return new Date(t).toISOString().slice(0,10);}
   save(){
     const m=this.model();
+    if(m)this.studies.add({name:m.from.name+' → '+m.to.name,departure:m.launches[this.window()],days:m.duration,
+      delta:m.departureDelta,c3:m.c3,basis:'Hohmann circulaire · référence '+this.after()+' · Δv total '+m.deltaV+' km/s',
+      created:Date.now(),source:'https://ssd.jpl.nasa.gov/planets/approx_pos.html'});
     if(m)this.scenarios.update(list=>[{from:this.from(),to:this.to(),window:this.window(),after:this.after(),
       start:m.launches[this.window()],duration:m.duration,deltaV:m.deltaV},...list].slice(0,4));
   }

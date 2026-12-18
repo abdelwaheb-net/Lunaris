@@ -30,7 +30,7 @@ function parse(rows:unknown[]):Exoplanet[]{
 const local=parse(snapshot);
 @Injectable({providedIn:'root'})
 export class ExoplanetsService {
-  readonly feed=new Remote<Exoplanet[]>();
+  readonly feed=new Remote<Exoplanet[]>('planets');
   readonly all=computed(()=>this.feed.data()?.length?this.feed.data()!:local);
   readonly query=signal('');
   readonly method=signal('');

@@ -2,10 +2,10 @@ import { Component, inject } from '@angular/core';
 import { NearEarthObjectsService } from './near-earth.service';
 
 @Component({
-  providers:[NearEarthObjectsService],
+
   template:`
     <main class="module stack">
-      <header><p class="kicker">Géocroiseurs · calendrier des passages terrestres</p><h1>Planetary Defense</h1></header>
+      <header><p class="kicker">Géocroiseurs · calendrier des passages terrestres</p><h1>Planetary Defense 2.0</h1></header>
       <section class="panel stack">
         <div class="row">
           <button (click)="db.reset()" [attr.aria-pressed]="!db.feed.data()">Archive locale</button>
@@ -61,11 +61,40 @@ import { NearEarthObjectsService } from './near-earth.service';
                   Le tracé ne fournit aucune position au passage.</small>
               }
             }
+            <div class="row">
+              <button [attr.aria-pressed]="db.comparison().includes(item)" (click)="db.compare(item)">Comparaison temporelle</button>
+              @if(db.review(item);as reminder){
+                <button (click)="db.alerts.togglePin(reminder.time,reminder.title,false,'/defense')" [attr.aria-pressed]="db.alerts.pinned(reminder.time,reminder.title)">Rappel de consultation la veille à 00 h UTC</button>
+              }
+            </div>
             <a [href]="db.sbdb(item)" rel="noopener" target="_blank">Orbite et incertitudes · JPL SBDB ↗</a>
           </article>
         }
       </div>
-      <section class="panel"><h2>Évaluation officielle du risque</h2>
+      @if(db.comparison().length){
+        <section class="panel stack"><h2>Passages comparés · ordre des dates publiées</h2>
+          @for(o of sorted();track o){
+            <div class="row rule"><button (click)="db.compare(o)">Retirer {{ o.name }}</button><span>{{ o.date }} · {{ o.solution?'JPL TDB':o.source?'NASA':'ESA' }}</span>
+              <b>{{ o.km.toLocaleString('fr-FR') }} km</b><small>{{ o.speed??'—' }} km/s</small></div>
+          }
+          <small>Quatre fiches au maximum. Les archives à la journée ne donnent pas l’heure précise. Les rappels sont personnels et ne signalent aucun danger.</small>
+        </section>
+      }
+      <section class="panel stack"><h2>Évaluation officielle du risque</h2>
+        @if(db.available){
+          <button (click)="db.readSentry()" [disabled]="db.sentry.status()==='loading'">Consulter le catalogue Sentry publié</button>
+          @if(db.sentry.status()==='error'){<p class="warm">Données Sentry indisponibles.</p>}
+          @if(db.sentry.data();as s){
+            <label>Rechercher par désignation · {{ s.rows.length }} fiches, récupération {{ s.received }}
+              <input type="search" #filter [value]="db.filterSentry()" (input)="db.filterSentry.set(filter.value)"></label>
+            @if(db.filterSentry().trim()){
+              @for(r of db.solutions();track r.des){
+                <p>{{ r.des }} · {{ r.span }} · probabilité cumulée publiée {{ r.ip.toExponential(3) }} · dernière observation {{ r.last }}</p>
+              } @empty {<p>Aucune correspondance dans cet extrait. Aucune conclusion sur le risque.</p>}
+            }
+            <small>20 résultats maximum. Solutions virtuelles sur la période indiquée, sujettes à révision. Ces probabilités ne concernent pas nécessairement le passage choisi. Aucune alerte d’impact générée.</small>
+          }
+        }
         <p>La distance de passage seule ne permet pas de conclure à un impact. Lunaris ne calcule aucune probabilité de collision.</p>
         <div class="row"><a href="https://cneos.jpl.nasa.gov/sentry/" target="_blank" rel="noopener">JPL Sentry ↗</a>
           <a href="https://neo.ssa.esa.int/risk-list" target="_blank" rel="noopener">Liste de risque ESA ↗</a>
@@ -74,4 +103,7 @@ import { NearEarthObjectsService } from './near-earth.service';
     </main>`,
   styles:[`.scroll{max-height:35rem;overflow:auto}svg{width:100%;max-height:280px;background:radial-gradient(ellipse,#20234b,#090b21);border-radius:14px}`]
 })
-export class DefenseComponent{readonly db=inject(NearEarthObjectsService);}
+export class DefenseComponent{
+  readonly db=inject(NearEarthObjectsService);
+  sorted(){return this.db.comparison().slice().sort((a,b)=>a.date.localeCompare(b.date));}
+}

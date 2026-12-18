@@ -1,19 +1,21 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TwinService } from './twin.service';
-import { OrbitalTrack, objects } from '../satellites/satellites.service';
+import { OrbitGlobeComponent } from '../satellites/orbit-globe.component';
+import { CatalogComponent } from '../satellites/catalog.component';
 import { EarthMapComponent } from '../../shared/earth-map.component';
 import { FeedStatusComponent } from '../../shared/feed-status.component';
 import { hour } from '../../core/config';
 import { ScalesComponent } from './scales.component';
 
 @Component({
-  imports:[RouterLink,EarthMapComponent,FeedStatusComponent,ScalesComponent],providers:[TwinService,OrbitalTrack],
+  imports:[RouterLink,EarthMapComponent,FeedStatusComponent,ScalesComponent,CatalogComponent,OrbitGlobeComponent],providers:[TwinService],
   template:`
   <main class="module stack">
-    <div><p class="kicker">Terre et espace · {{ clock.place().city }}</p><h1>Cosmic Digital Twin 2.0</h1></div>
+    <div><p class="kicker">Terre et espace · {{ clock.place().city }}</p><h1>Earth &amp; Space Digital Twin</h1></div>
     <div class="row"><button [attr.aria-pressed]="!cosmos()" (click)="cosmos.set(false)">Terre et satellites</button>
-      <button [attr.aria-pressed]="cosmos()" (click)="cosmos.set(true)">Explorer en 3D</button></div>
+      <button [attr.aria-pressed]="cosmos()" (click)="cosmos.set(true)">Autres échelles 3D</button>
+      @if(!cosmos()){<button [attr.aria-pressed]="globe()" (click)="globe.set(!globe())">{{ globe()?'Carte 2D':'Globe terrestre 3D' }}</button>}</div>
     <div class="row">
       <button (click)="step(-24)">− 24 h</button><button (click)="step(-1)">− 1 h</button>
       <input #date type="datetime-local" aria-label="Date locale" [value]="clock.input(model.at())" (change)="set(date.value)"/>
@@ -27,11 +29,16 @@ import { ScalesComponent } from './scales.component';
       @placeholder {<p>Chargement de la scène…</p>}
       @error {<p>Scène 3D indisponible. <a routerLink="/espace-profond">Consulter l’atlas →</a></p>}
     } @else {
-    <app-earth-map [shade]="model.shade()" [points]="model.points()" [path]="model.path()"/>
-    <div class="row"><span class="warm">● Soleil</span><span style="color:#be9cff">● Lune</span>
-      <span class="ok">● Aurores possibles</span>
-      @for(o of objects;track o.id){<button [attr.aria-pressed]="o===model.track.object()" (click)="model.track.load(o)">{{ o.name }}</button>}
+    @if(globe()){<app-orbit-globe [time]="model.at()" [field]="model.showField()?.points??[]"/>}
+    @else {<app-earth-map [shade]="model.shade()" [points]="model.points()" [path]="model.path()"/>}
+    <div class="row">
+      @if(!globe()){
+        <span class="warm">● Soleil</span><span style="color:#be9cff">● Lune</span>
+        <span class="ok">● Aurores possibles</span>
+      }
+      <a routerLink="/observatoire">Globe et relief détaillés ↗</a>
     </div>
+    <app-orbit-catalog/>
     <div class="grid">
       <article class="panel"><h2>Horizon local</h2>
         <p>Soleil {{ model.sky().sun.altitude.toFixed(1) }}° · Lune {{ model.sky().moon.altitude.toFixed(1) }}°</p>
@@ -43,10 +50,10 @@ import { ScalesComponent } from './scales.component';
         @if(model.pass();as p){
           <b>{{ p.altitude.toFixed(1) }} km · {{ p.speed.toFixed(2) }} km/s</b><p>{{ p.coord[0].toFixed(2) }}°, {{ p.coord[1].toFixed(2) }}°</p>
         } @else {<p>Position indisponible pour cet instant.</p>}
-        @if(model.track.orbit.data();as orbit){<small>{{ orbit.source }} · époque {{ clock.format(orbit.epoch,'stamp') }} · SGP4 ±7 jours, trace jusqu’à 100 min</small>}
+        @if(model.track.orbit.data();as orbit){<small>{{ orbit.source }} · époque {{ clock.format(orbit.epoch,'stamp') }} · SGP4 ±7 jours, trace sur une période au plus</small>}
         <p><a routerLink="/satellites">Passages locaux →</a></p>
       </article>
-      <article class="panel"><h2>NOAA · magnétosphère</h2>
+      <article class="panel"><h2>NOAA · activité géomagnétique</h2>
         @if(model.kp();as kp){<p>Kp {{ kp.value }} · {{ clock.format(kp.time,'stamp') }}</p>}
         @else{<p>Aucun Kp publié pour cet intervalle.</p>}
         <app-feed-status [status]="model.field.status()" (retry)="model.update()"/>
@@ -65,7 +72,7 @@ export class TwinComponent {
   readonly cosmos=signal(false);
   readonly model=inject(TwinService);
   readonly clock=this.model.time;
-  readonly objects=objects;
+  readonly globe=signal(true);
   readonly error=signal('');
   step(n:number){this.choose(this.model.at()+n*hour);}
   set(input:string){try{this.choose(this.clock.parse(input));}catch{this.error.set('Heure locale invalide ou ambiguë.');}}

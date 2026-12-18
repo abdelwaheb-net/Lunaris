@@ -2,7 +2,12 @@ import { Route, Routes } from '@angular/router';
 import { navigation } from './core/navigation';
 
 const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadComponent']>> = {
-  '': () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+  '': () => import('./features/command/command.component').then(m => m.CommandComponent),
+  'intelligence': () => import('./features/intelligence/intelligence.component').then(m => m.MissionIntelligenceComponent),
+  'operations': () => import('./features/operations/operations.component').then(m => m.OperationsComponent),
+  'echange': () => import('./features/exchange/exchange.component').then(m => m.ExchangeComponent),
+  'ingenierie': () => import('./features/engineering/engineering.component').then(m => m.EngineeringComponent),
+  'astronomie': () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
   'assistant': () => import('./features/assistant/assistant.component').then(m => m.AssistantComponent),
   'connaissances': () => import('./features/graph/graph.component').then(m => m.GraphComponent),
   'espace-profond': () => import('./features/deep-space/deep-space.component').then(m => m.DeepSpaceComponent),

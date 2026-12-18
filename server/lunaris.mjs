@@ -3,10 +3,12 @@ import {createScienceGateway} from './science-gateway.mjs';
 import {createRetriever} from './retrieval.mjs';
 import {createResearchGroups} from './research-groups.mjs';
 import {createTelemetry} from './telemetry.mjs';
+import {postgresResearchRepository} from './research-postgres.mjs';
 
-export function createLunarisApi({authenticate,consumeQuota,documents=[],log,researchRepository,instrument}={}){
+export function createLunarisApi({authenticate,consumeQuota,documents=[],log,researchRepository,researchPool,instrument}={}){
   const telemetry=createTelemetry({authenticate,consumeQuota,instrument});
-  const groups=createResearchGroups({authenticate,consumeQuota,researchRepository});
+  const repository=researchRepository??(researchPool?postgresResearchRepository(researchPool):null);
+  const groups=createResearchGroups({authenticate,consumeQuota,researchRepository:repository});
   const assistant=createAssistantProxy({authenticate,consumeQuota,retrieve:createRetriever(documents)});
   const science=createScienceGateway({log});
   return async request=>{

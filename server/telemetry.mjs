@@ -31,14 +31,17 @@ export function createTelemetry({authenticate, consumeQuota, instrument}) {
       const {device, protocol} = instrument;
       if (typeof device !== 'string' || !device.trim() || device.length > 120) return reply(503);
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
-      const {observed, data} = await instrument.snapshot(signal);
+      const {observed, data, state} = await instrument.snapshot(signal);
       signal.throwIfAborted();
+      if (state === 'busy') return reply(423);
+      if (state === 'disconnected') return reply(409);
+      if (state === 'unavailable') return reply(503);
       const [altitude, azimuth] = decode(protocol, data);
       if (!Number.isSafeInteger(observed) || observed <= 0 || observed > Date.now() + 5000 ||
           !Number.isFinite(altitude) || Math.abs(altitude) > 90 ||
           !Number.isFinite(azimuth) || azimuth < 0 || azimuth >= 360) return reply(502);
       await instrument.audit({actor:actor.id, device, protocol, at:Date.now(), action:'readTelemetry'});
-      return reply(200, {device:protocol+' · '+device, observed, altitude, azimuth});
+      return reply(200, {connected:true, device:protocol+' · '+device, observed, altitude, azimuth});
     } catch { return reply(503); }
   };
 }

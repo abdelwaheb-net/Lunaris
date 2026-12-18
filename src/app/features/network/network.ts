@@ -14,6 +14,7 @@ export interface Instrument {
 }
 export interface Campaign {
   id:string;title:string;site:Location;project:string;mode:'Simulation'|'Observation planifiée';
+  partners?:Location[];gearIds?:string[];
   at:number;gear:string[];goals:{name:string;done:boolean}[];log:{time:number;action:string}[];
 }
 function entries<T>(key:string,valid:(o:Record<string,unknown>)=>boolean):T[]{
@@ -32,7 +33,9 @@ export class NetworkStore{
   readonly instruments=signal(entries<Instrument>('instruments5',v=>typeof v['name']==='string'&&typeof v['updated']==='number'));
   readonly campaigns=signal(entries<Campaign>('campaigns5',v=>typeof v['title']==='string'&&typeof v['at']==='number'&&
     Array.isArray(v['goals'])&&v['goals'].every(g=>record(g)&&typeof g['name']==='string'&&typeof g['done']==='boolean')&&
-    Array.isArray(v['gear'])&&Array.isArray(v['log'])&&v['log'].every(e=>record(e)&&typeof e['time']==='number')));
+    (v['partners']===undefined||Array.isArray(v['partners'])&&v['partners'].every(validPlace))&&
+    (v['gearIds']===undefined||Array.isArray(v['gearIds']))&&
+    Array.isArray(v['gear'])&&Array.isArray(v['log'])&&v['log'].every(e=>record(e)&&typeof e['time']==='number'&&typeof e['action']==='string')));
   readonly here=computed(()=>this.instruments().filter(i=>sameSite(i.site,this.site())));
   readonly sites=computed(()=>[this.site(),...this.places.saved().filter(p=>!sameSite(this.site(),p))]);
   readonly message=signal('');
@@ -45,13 +48,16 @@ export class NetworkStore{
   mark(item:Instrument,status:string){
     this.instruments.update(list=>list.map(i=>item.id===i.id?{...i,status,updated:Date.now()}:i));this.persist();
   }
-  create(title:string,when:string,goals:string,virtual:boolean,ids:string[],project:string){
+  create(title:string,when:string,goals:string,virtual:boolean,ids:string[],project:string,partners:Location[]){
     try{
       const at=this.planner.time.parse(when);
       const tasks=goals.split('\n').map(s=>s.trim()).filter(Boolean).map(name=>({name,done:false}));
       const devices=this.here().filter(i=>ids.includes(i.id)&&i.status==='Disponible');
       if(!tasks.length||!title.trim()||ids.length!==devices.length)throw new Error();
-      const item:Campaign={id:identifier(),title:title.trim(),at,site:this.site(),project,
+      if(!virtual&&this.campaigns().some(c=>c.mode==='Observation planifiée'&&c.at===at&&c.gearIds?.some(id=>ids.includes(id)))){
+        this.message.set('Un instrument est déjà planifié à cet instant.');return null;
+      }
+      const item:Campaign={id:identifier(),title:title.trim(),at,site:this.site(),project,partners,gearIds:ids,
         mode:virtual?'Simulation':'Observation planifiée',goals:tasks,gear:devices.map(d=>d.name+' · '+d.profile),
         log:[{time:Date.now(),action:'Création du programme'}]};
       this.campaigns.update(list=>[item,...list].sort((a,b)=>a.at-b.at));this.persist();
@@ -63,25 +69,42 @@ export class NetworkStore{
     const entry={time:Date.now(),action:(goals[index].done?'Terminé · ':'Réouvert · ')+goals[index].name};
     this.campaigns.update(list=>list.map(c=>c.id===item.id?{...c,goals,log:[entry,...c.log]}:c));this.persist();
   }
+  journal(item:Campaign,text:string,site:Location){
+    if(!text.trim()||![item.site,...(item.partners??[])].some(s=>sameSite(s,site)))return;
+    const entry={time:Date.now(),action:'Compte rendu déclaré · '+site.city+' · '+text.trim().slice(0,1000)};
+    this.campaigns.update(list=>list.map(c=>c.id===item.id?{...c,log:[entry,...c.log]}:c));this.persist();
+  }
   private persist(){
     const a=save('instruments5',this.instruments()),b=save('campaigns5',this.campaigns());
     this.message.set(a&&b?'Enregistré sur cet appareil.':'Stockage incomplet, modifications temporaires.');
   }
   export(item:Campaign){exportJson('campagne-lunaris',item);}
   report(item:Campaign):DocumentInput{
-    return {title:item.title,kind:'Campagne',summary:item.mode+' · '+item.site.city,method:'Suivi manuel des objectifs et des ressources',
+    return {title:item.title,kind:'Campagne',summary:[item.mode+' · '+item.site.city+' · '+new Date(item.at).toISOString(),
+        ...item.log.filter(e=>e.action.startsWith('Compte rendu')).slice(0,4).map(e=>new Date(e.time).toISOString()+' · '+e.action)].join('\n').slice(0,5000),method:'Suivi manuel des objectifs et des ressources',
       limits:'Statut déclaré localement, sans télémétrie de validation.',citations:[],data:item};
   }
 }
 
 @Injectable()
 export class InstrumentTelemetry {
-  private readonly adapter=inject(TELESCOPE,{optional:true})??(config.telemetry?new TelemetryBridge():null);
+  private readonly clock=inject(ObservationPlanner).time;
+  private readonly bridge=config.telemetry?new TelemetryBridge():null;
+  private readonly adapter=inject(TELESCOPE,{optional:true})??this.bridge;
   readonly configured=!!this.adapter;
   readonly reading=new Remote<{device:string;observed:number;altitude:number;azimuth:number}>();
+  readonly status=computed(()=>{
+    const state=this.reading.status(),v=this.reading.data();
+    if(!this.configured)return 'En attente de configuration';
+    if(state==='loading')return 'Lecture en cours';
+    if(state==='error')return this.adapter===this.bridge?this.bridge?.issue()??'En erreur':'En erreur';
+    if(!v)return 'Déconnecté';
+    if(this.clock.now()-v.observed>120000)return 'Indisponible · relevé ancien';
+    return this.adapter===this.bridge?'Connecté au dernier relevé authentifié':'Relevé de l’adaptateur local';
+  });
   read(){
     const adapter=this.adapter;
-    if(!adapter)return;
+    if(!adapter||this.reading.status()==='loading')return;
     void this.reading.load(async signal=>{
       const v=await adapter.telemetry(signal);
       if(!v.device.trim()||!Number.isSafeInteger(v.observed)||v.observed<=0||v.observed>Date.now()+5000||

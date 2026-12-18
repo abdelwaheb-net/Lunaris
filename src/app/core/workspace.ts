@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { record, save, stored } from './remote';
 import type { Citation } from './science-data';
 
-export type ResourceKind='Note'|'Référence'|'Données'|'Analyse'|'Rapport'|'Contribution'|'Simulation'|'Campagne';
+export type ResourceKind='Discussion'|'Note'|'Référence'|'Données'|'Analyse'|'Rapport'|'Contribution'|'Simulation'|'Campagne';
 export interface Project {id:string;name:string;objective:string;created:number}
 export interface DocumentInput {
   title:string;kind:ResourceKind;summary:string;method:string;limits:string;citations:Citation[];

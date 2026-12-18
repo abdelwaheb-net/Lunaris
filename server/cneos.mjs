@@ -2,6 +2,7 @@
 let queue=Promise.resolve();
 let retryAfter=0;
 export function fetchApproaches(kind,fetchFeed){
+  if(!['a','c','sentry'].includes(kind))throw new Error('Unknown feed');
   const job=queue.then(async()=>{
     const contact=process.env.LUNARIS_JPL_CONTACT?.trim();
     if(!contact||!/^\S+@\S+\.\S+$/.test(contact)||Date.now()<retryAfter)throw new Error('JPL unavailable');
@@ -11,9 +12,10 @@ export function fetchApproaches(kind,fetchFeed){
       'dist-max':kind==='c'?'0.5':'0.05',kind,neo:kind==='c'?'false':'true',diameter:'true',body:'Earth'
     });
     try{
-      const entry=await fetchFeed('https://ssd-api.jpl.nasa.gov/cad.api?'+parameters,
-        {'User-Agent':'Lunaris/4.0 ('+contact+')'});
-      if(JSON.parse(entry.payload)?.signature?.version!=='1.5')throw new Error('Unexpected JPL version');
+      const sentry=kind==='sentry';
+      const entry=await fetchFeed(sentry?'https://ssd-api.jpl.nasa.gov/sentry.api':'https://ssd-api.jpl.nasa.gov/cad.api?'+parameters,
+        {'User-Agent':'Lunaris/6.0 ('+contact+')'});
+      if(JSON.parse(entry.payload)?.signature?.version!==(sentry?'2.0':'1.5'))throw new Error('Unexpected JPL version');
       return entry;
     }catch(error){
       retryAfter=Date.now()+15*60000;

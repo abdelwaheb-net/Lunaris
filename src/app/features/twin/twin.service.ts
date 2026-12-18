@@ -3,14 +3,13 @@ import { Body } from 'astronomy-engine';
 import { SolarCalculationsService, EphemerisService } from '../../core/luminaries.service';
 import { currentSky, dailySky } from '../../core/ephemeris';
 import { hour, minute } from '../../core/config';
-import { publicFeed, timestamp } from '../../core/science-data';
-import { Remote, record } from '../../core/remote';
+import { Environment } from '../space-weather/environment';
 import { SpaceWeatherService } from '../space-weather/space-weather.service';
-import { OrbitalTrack, objects } from '../satellites/satellites.service';
+import { OrbitalTrack } from '../satellites/satellites.service';
 import { EclipseCalculationsService } from '../../core/eclipse-calculations.service';
 import type { Pair, MapPoint } from '../../shared/earth-map.component';
 
-interface Aurora { instant:number; observed:number|null; points:MapPoint[] }
+
 
 @Injectable()
 export class TwinService {
@@ -19,7 +18,8 @@ export class TwinService {
   private readonly solar=inject(SolarCalculationsService);
   private readonly eclipses=inject(EclipseCalculationsService);
   readonly weather=inject(SpaceWeatherService);
-  readonly field=new Remote<Aurora>();
+  private readonly environment=inject(Environment);
+  readonly field=this.environment.field;
   readonly cursor=signal<number|null>(null);
   readonly at=computed(()=>this.cursor()??this.time.minute());
   readonly day=computed(()=>dailySky(this.time.local(this.at()).toPlainDate().toString(),this.time.place()));
@@ -63,30 +63,12 @@ export class TwinService {
   });
   constructor(){
     this.update();
-    void this.track.load(objects[0]);
+
     const timer=window.setInterval(()=>this.update(),15*minute);
     inject(DestroyRef).onDestroy(()=>clearInterval(timer));
   }
   update(){
     this.weather.refreshKp();
-    void this.field.load(async signal=>{
-      const data=await publicFeed('aurora',signal);
-      if(!record(data)||!Array.isArray(data['coordinates']))throw new Error();
-      const instant=timestamp(data['Forecast Time']), observed=timestamp(data['Observation Time']);
-      if(instant===null)throw new Error();
-      const points:MapPoint[]=[];
-      let valid=0;
-      for(const row of data['coordinates']){
-        if(!Array.isArray(row))continue;
-        const [lon,lat,value]=row;
-        if(![lon,lat,value].every(Number.isFinite)||Math.abs(lat)>90||lon<0||lon>360||value<0||value>100)continue;
-        valid++;
-        if(lon%4||lat%3||!value||Math.abs(lat)>85)continue;
-        points.push({name:'OVATION · '+value+'/100',coordinates:[lat,lon>180?lon-360:lon],
-          color:value>=50?'#00af75':'#20cdbd',radius:1+value*.04});
-      }
-      if(!valid)throw new Error();
-      return {instant,observed,points};
-    });
+    this.environment.aurora();
   }
 }

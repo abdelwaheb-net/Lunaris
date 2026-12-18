@@ -23,7 +23,7 @@ const range=(v:unknown,min:number,max:number)=>{
 @Injectable({providedIn:'root'})
 export class SkyForecastService {
   private readonly clock=inject(EphemerisService).time;
-  readonly forecast=new Remote<ScientificRecord<WeatherPoint>[]>();
+  readonly forecast=new Remote<ScientificRecord<WeatherPoint>[]>('weather');
   readonly brightness=new Remote<ScientificRecord<number>>();
   readonly hasMeter=!!config.darkness;
   constructor(){
