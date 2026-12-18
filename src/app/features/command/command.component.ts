@@ -1,3 +1,4 @@
+import { ResearchOverviewNineComponent } from '../investigation/overview.component';
 import { ConsoleComponent } from '../cosmic/console.component';
 import { PulseComponent } from './pulse.component';
 import { Provenance } from '../../core/provenance';
@@ -19,20 +20,20 @@ import { SpaceWeatherService } from '../space-weather/space-weather.service';
 import { Environment } from '../space-weather/environment';
 import { Briefing } from '../intelligence/briefing';
 
-const widgets=['Expériences','Réseau','Planisphère','Chronologie','Sources','Activité'];
+const widgets=['Investigations','Expériences','Réseau','Planisphère','Chronologie','Sources','Activité'];
 function preference(key:string,options:readonly string[],defaults:string[]){
   const list=stored(key);
   return Array.isArray(list)?options.filter(x=>list.includes(x)):defaults;
 }
 
 @Component({
-  imports:[ConsoleComponent,PulseComponent,RouterLink,EarthMapComponent],
+  imports:[ResearchOverviewNineComponent,ConsoleComponent,PulseComponent,RouterLink,EarthMapComponent],
   template:`
   <main class="module stack command">
     <header>
       <div class="row between">
-        <div><p class="kicker">Lunaris 8.0 · The Cosmic Digital Universe</p>
-          <h1>Centre de contrôle cosmique</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
+        <div><p class="kicker">Lunaris 9.0 · The Autonomous Scientific Intelligence</p>
+          <h1>Centre de recherche</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
         <div class="row">
           <button (click)="settings.set(!settings())" [attr.aria-expanded]="settings()">Personnaliser</button>
           <a routerLink="/astronomie" class="btn primary">Tableau astronomique ↗</a>
@@ -51,6 +52,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
         @if(temporary()){<small>Configuration temporaire dans cet onglet.</small>}
       </section>
     }
+    @if(show('Investigations')){<app-research-overview-nine/>}
     @if(show('Expériences')){<app-experiments/>}
     @if(show('Réseau')){<app-pulse/>}
     <section class="metrics">
@@ -158,7 +160,10 @@ export class CommandComponent{
   readonly settings=signal(false);
   readonly temporary=signal(false);
   readonly widgets=widgets;
-  readonly visible=signal(preference('widgets8',widgets,['Expériences',...preference('widgets7',widgets.slice(1),['Réseau',...preference('widgets6',widgets.slice(2),widgets.slice(2))])]));
+  private readonly v6=preference('widgets6',widgets.slice(3),widgets.slice(3));
+  private readonly v7=preference('widgets7',widgets.slice(2),['Réseau',...this.v6]);
+  private readonly v8=preference('widgets8',widgets.slice(1),['Expériences',...this.v7]);
+  readonly visible=signal(preference('widgets9',widgets,['Investigations',...this.v8]));
   readonly filter=signal('');
   readonly choices=navigation.filter(r=>r.path!=='');
   readonly pinned=signal(preference('pins6',this.choices.map(r=>r.path),['jumeau','satellites','intelligence','projets','recherche']));
@@ -189,7 +194,7 @@ export class CommandComponent{
   toggle(w:string,favorite:boolean){
     const group=favorite?this.pinned:this.visible;
     group.update(list=>list.includes(w)?list.filter(x=>x!==w):[...list,w]);
-    this.temporary.set(!save(favorite?'pins6':'widgets8',group()));
+    this.temporary.set(!save(favorite?'pins6':'widgets9',group()));
   }
   constructor(){this.weather.refreshKp();}
   refresh(){this.ai.refresh();this.environment.aurora();this.weather.refresh('flares');}

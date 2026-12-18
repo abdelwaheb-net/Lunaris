@@ -49,6 +49,7 @@ export class IntegrationsComponent{
     {...sources.launches,mode:'Calendrier public, dates susceptibles de changer.',route:'/missions'},
     {...sources.cad,mode:config.gateway?'Passages par la passerelle de l’opérateur.':'Actualisation des passages par passerelle à configurer.',route:'/defense'},
     {name:'ESA · NEOCC',url:'https://neo.ssa.esa.int/',mode:'Extrait daté, aucune veille en continu.',route:'/defense'},
+    {name:'Crossref · notices DOI',url:'https://www.crossref.org/documentation/retrieve-metadata/rest-api/',mode:'Recherche publique sur confirmation. Résumés et listes de références selon les dépôts.',route:'/investigation'},
     {name:'GWOSC · GW150914',url:eventURL,mode:'Import manuel du fichier public H1 ou L1, V2, 32 s à 4 096 Hz.',route:'/signaux'}
   ];
   readonly portals=[sources.simbad,

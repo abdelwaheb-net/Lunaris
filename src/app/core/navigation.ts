@@ -1,5 +1,6 @@
 export const navigation = [
-  {path:'',title:'Cosmic Intelligence Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'',title:'Research Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'investigation',title:'Research Laboratory',icon:'M8 3h8M10 3v7L4 20h16l-6-10V3M7 15h10'},
   {path:'simulateur',title:'Universal Cosmic Simulator',icon:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M3 8l18 8M8 3l8 18M3 16 21 8'},
   {path:'chronologie',title:'Cosmic Time Machine',icon:'M2 12h20M6 8v8m6-12v16m6-12v8'},
   {path:'extremes',title:'Extreme Physics Laboratory',icon:'M2 12q10-9 20 0-10 9-20 0M7 9a6 6 0 1 1 0 6'},

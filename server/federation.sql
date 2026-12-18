@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS lunaris.spaces (
 );
 CREATE TABLE IF NOT EXISTS lunaris.access (
   org text NOT NULL, space text NOT NULL, actor text NOT NULL,
-  role text NOT NULL CHECK(role IN ('reader','contributor','editor','owner')),
+  role text NOT NULL CHECK(role IN ('reader','student','contributor','editor','owner')),
   active boolean NOT NULL DEFAULT false,
   PRIMARY KEY (org,space,actor),
   FOREIGN KEY (org,space) REFERENCES lunaris.spaces(org,space)

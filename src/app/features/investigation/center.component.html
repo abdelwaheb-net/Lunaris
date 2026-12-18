@@ -1,0 +1,176 @@
+<main class="module stack">
+  <header class="hero">
+    <p class="kicker">Lunaris 9.0 · Research Command Center</p>
+    <h1>Laboratoire de recherche</h1>
+    <p>De la question au rapport, chaque étape conserve ses sources et ses limites.</p>
+    <div class="row">
+      <button class="primary" [disabled]="engine.busy()" (click)="create.set(true)">+ Nouvelle investigation</button>
+      <a routerLink="/projets">Projets →</a><a routerLink="/agents">Agents scientifiques →</a>
+    </div>
+  </header>
+  <div class="row between">
+    @if(space.active();as active){
+      <label>Projet personnel<select #project [disabled]="engine.busy()" (change)="space.select(project.value);page.set(0);journal.message.set('')">
+        @for(v of space.projects();track v.id){<option [value]="v.id" [selected]="active.id===v.id">{{ v.name }}</option>}
+      </select></label>
+    }
+    <details [open]="!space.active()"><summary>Créer un projet local</summary>
+      <div class="row"><input #name placeholder="Nom du projet" aria-label="Nom du projet" maxlength="100">
+        <button [disabled]="engine.busy()" (click)="space.create(name.value,question());name.value=''">Créer</button></div>
+    </details>
+    <label>Investigations du projet · {{ journal.latest().length }}<select #doc [disabled]="engine.busy()" (change)="open(journal.latest()[+doc.value]);doc.value=''">
+      <option disabled selected value="">Ouvrir une version récente…</option>
+      @for(d of journal.latest();track d.id){<option [value]="$index">{{ d.title }} · v{{ d.version }}</option>}
+    </select></label>
+  </div>
+  @if(space.issue()||journal.message()){<p class="status" role="status">{{ space.issue()||journal.message() }}</p>}
+  @if(engine.task();as job){
+    <div class="panel row"><b>{{ job.phase }} · {{ job.progress.toFixed(0) }} %</b><progress [value]="job.progress" max="100"></progress>
+      <button (click)="engine.lab.pool.cancel(job.id)">Annuler</button></div>
+  }
+  @if(create()||!study()){
+    <section class="research-grid">
+      <article class="panel stack">
+        <details>
+          <summary>Reprendre un dossier JSON de Lunaris 9.0</summary>
+          <p>Indiquez un projet et votre nom de responsable. Seuls la question, les paramètres et le CSV éventuel seront repris dans un nouveau dossier, sans conclusions ni exécution automatique.</p>
+          <label>Export privé · 12 Mio maximum<input type="file" #replay accept=".json,application/json"></label>
+          <button [disabled]="!space.active()||!author().trim()||engine.busy()" (click)="reload(replay.files?.item(0))">Importer les entrées</button>
+        </details>
+        <p class="kicker">01 · Cible facultative</p><h2>Partir d’un objet</h2>
+        <input aria-label="Rechercher dans le graphe" #obj placeholder="Nom ou identifiant du catalogue" [value]="filter()" (input)="filter.set(obj.value)">
+        @for(e of options();track $index){<button (click)="choose(e)">{{ e.name }} · {{ e.type }}</button>}
+        @if(selected();as object){
+          <h3>{{ object.name }}</h3><p>{{ object.detail }}</p>
+          <a [href]="object.source.url" target="_blank" rel="noopener noreferrer">{{ object.source.name }} ↗</a>
+          <button (click)="selected.set(undefined);question.set('');override.set('')">Dissocier la cible</button>
+        }
+        <small>Le choix d’un objet apporte du contexte. Seuls les paramètres explicitement signalés sont repris des catalogues.</small>
+        <div class="row"><a routerLink="/connaissances">Graphe →</a><a routerLink="/simulateur">Simulateur →</a></div>
+      </article>
+      <article class="panel stack">
+        <p class="kicker">02 · Objectif et modèle</p><h2>Formuler la question</h2>
+        <label>Responsable déclaré<input #who maxlength="80" [value]="author()" (input)="author.set(who.value)"></label>
+        <label>Question<textarea #q rows="3" maxlength="400" placeholder="Comment l’albédo modifie-t-il le flux absorbé par une exoplanète ?" [value]="question()" (input)="question.set(q.value)"></textarea></label>
+        @if(seed();as seedRun){
+          <small>Paramètres de l’expérience {{ seedRun.name }} · les valeurs du texte sont ignorées.</small>
+          <button (click)="seed.set(undefined)">Revenir aux suggestions</button>
+        }
+        <label>Modèle à examiner<select #selectedModel (change)="override.set(selectedModel.value)">
+          <option value="" [selected]="!model()">Choisir un modèle…</option>
+          @for(m of models;track m.id){<option [selected]="m.id===model()?.id" [value]="m.id">{{ m.name }}</option>}
+        </select></label>
+        @if(model();as m){<p>{{ m.description }}</p><small>{{ m.fidelity }} · {{ prepared()?.spec?.source }}</small>}
+        @for(warning of prepared()?.warnings;track $index){<p class="alert">{{ warning }}</p>}
+        <small>Suggestions par mots-clés. Les paramètres explicites utilisent clé=nombre dans les unités du registre. Consultez les hypothèses avant toute exécution.</small>
+        @if(!space.active()){<p>Créez un projet local ci-dessus pour enregistrer cette investigation.</p>}
+        <div class="row">
+          <button class="primary" [disabled]="!space.active()||!author().trim()||!question().trim()||!model()||!!prepared()?.warnings?.length||engine.busy()" (click)="start()">Construire et enregistrer le plan</button>
+          @if(study()){<button (click)="create.set(false)">Revenir au dossier</button>}
+        </div>
+      </article>
+    </section>
+  }
+  @if(!create()&&study();as s){
+    <section class="panel stack">
+      <div class="row between"><p class="kicker">{{ s.author }} · v{{ s.revision }} · {{ s.model.name }}</p>
+        <span class="tag">{{ s.result?status(s,'résultat'):s.approved?'Protocole approuvé':'Projet de recherche' }}</span></div>
+      <h2>{{ s.question }}</h2>
+      <div class="counts">
+        <button (click)="page.set(0)">{{ s.theories.length }} hypothèses</button>
+        <button (click)="page.set(1)">{{ s.result?.findings?.scenarios?.length||0 }} scénarios calculés</button>
+        <button (click)="page.set(2)">{{ s.articles.length }} notices</button>
+        <button (click)="page.set(3)">{{ s.slots.length }} créneaux</button>
+        <button (click)="page.set(5)">{{ s.result?.findings?.anomalies?.length||0 }} signalements</button>
+      </div>
+      @if(journal.history()){
+        <p>Version historique en lecture seule. Une branche crée un dossier distinct dans ce projet.</p>
+        <button [disabled]="engine.busy()" (click)="journal.branch(s)">Reprendre dans une branche</button>
+      }
+      @if(s.pending&&!engine.task()){<p class="alert">Calcul interrompu. La relance repart du protocole enregistré.</p>}
+      <nav class="row tabs" aria-label="Étapes de recherche">
+        @for(tab of tabs;track tab){<button [attr.aria-pressed]="page()===$index" (click)="page.set($index)">{{ tab }}</button>}
+      </nav>
+    </section>
+    @for(entry of [s];track entry.id){
+      @switch(page()){
+        @case(0){
+          <div class="research-grid">
+            <article class="panel stack">
+              <p class="kicker">Directeur de recherche · {{ s.agents.length }} agents</p>
+              <h2>{{ done() }} / 12 étapes documentées</h2>
+              <progress max="12" [value]="done()"></progress>
+              @for(step of steps();track $index){
+                <button class="step" [class.ready]="!!step.detail" (click)="page.set(step.page)">
+                  <b>{{ $index+1 }}</b><span>{{ step.name }} · {{ step.owner }}
+                  <small>{{ step.detail||(step.optional?'Facultatif pour une simulation seule':'À réaliser') }}</small></span>
+                </button>
+              }
+              <button class="primary" (click)="page.set(next())">Ouvrir · {{ tabs[next()] }} →</button>
+              <p class="kicker">Solidité des éléments</p>
+              <p>{{ s.result?.findings?.paired?'Comparaison observationnelle exploratoire':s.result?'Simulation seule':'Proposition à examiner' }} · aucune probabilité de découverte.</p>
+              @for(g of gaps();track g){<small>{{ g }}</small>}
+              @for(flag of issues();track $index){<p class="alert">{{ flag }}</p>}
+            </article>
+            <div class="stack">
+              <article class="panel stack">
+                <p class="kicker">Axes d’investigation</p>
+                @for(part of parts();track $index){
+                  <h3>{{ part.question }} ?</h3>
+                  <small>{{ part.match }} · {{ part.model }} · {{ part.responsible }}</small>
+                  <ol>@for(item of part.tasks;track $index){<li>{{ item }}</li>}</ol>
+                }
+                <p>{{ s.theories[0].variables }}</p>
+                <p class="equation">{{ s.model.formula }}</p>
+                <p>{{ s.theories[0].check }}</p>
+                <div class="shelf">
+                  @for(h of s.theories;track h.id){
+                    <article class="note stack"><span class="kicker">H{{ $index }} · {{ status(s,h.id) }}</span>
+                      <b>{{ h.claim }}</b><p>{{ h.prediction }}</p><small>{{ h.alternative }}</small>
+                      <details><summary>Falsifiabilité et limites</summary>
+                        <p>{{ h.id }} · {{ h.domain }} · {{ h.assumptions }}</p><p>{{ h.needs }}</p>
+                        <p>{{ h.uncertainty }} {{ h.limits }}</p>
+                        @for(ref of h.sources;track ref){<a [href]="ref" target="_blank" rel="noopener noreferrer">Source {{ $index+1 }} ↗ </a>}
+                      </details>
+                    </article>
+                  }
+                </div>
+                <small>Les deux propositions concernent le comportement du modèle. La confrontation à des mesures est une étape distincte.</small>
+              </article>
+              <article class="panel stack"><h2>Contributions des agents</h2>
+                @for(a of s.agents;track a.name){
+                  <details><summary>{{ a.name }} · {{ a.role }}</summary>
+                    <small>{{ stamp(a.at) }} · {{ a.tools }}</small>
+                    @for(line of a.lines;track $index){<p>{{ line }}</p>}@empty{<p>Aucune information supplémentaire.</p>}
+                    @for(link of a.sources;track $index){
+                      @if(link.startsWith('https://')){<a [href]="link" rel="noopener noreferrer" target="_blank">Source {{ $index+1 }} ↗ </a>}
+                      @else{<small>{{ link }}</small>}
+                    }<p>{{ a.limits }}</p>
+                  </details>
+                }
+              </article>
+            </div>
+          </div>
+        }
+        @case(1){<app-design [study]="entry"/>}
+        @case(2){<app-study-sources [study]="entry"/>}
+        @case(3){<app-study-planner [study]="entry"/>}
+        @case(4){<app-evolution [study]="entry"/>}
+        @case(5){<app-study-review [study]="entry"/>}
+        @case(6){
+          <section class="panel stack"><h2>Historique persistant du projet</h2>
+            <small>Rouvrez une révision pour comparer ses hypothèses, son graphe et ses résultats. Une relance utilise le solveur local de la même version.</small>
+            @for(d of journal.versions();track d.id){
+              <article class="row between rule"><div><b>v{{ d.version }} · {{ stamp(d.created) }}</b><p>{{ d.summary }}</p></div>
+                <button [disabled]="journal.head()===d.id||engine.busy()" (click)="open(d)">Examiner</button></article>
+            }
+            <details><summary>Journal des contributions</summary>
+              @for(event of s.log;track $index){<p>{{ stamp(event.at) }} · {{ event.by }} · {{ event.text }}</p>}
+            </details>
+            <button (click)="journal.export(s)">Exporter le dossier privé de cette révision</button>
+          </section>
+        }
+      }
+    }
+  }
+</main>

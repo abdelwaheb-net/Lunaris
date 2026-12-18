@@ -1,3 +1,4 @@
+import { ReportHandoff } from '../investigation/handoff';
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { config } from '../../core/config';
@@ -59,16 +60,18 @@ function valid(v:unknown,org:string,space:string):v is Space{
     }
     @if(current();as room){
       <section class="panel stack">
-        <p class="kicker">{{ room.org }} / {{ room.space }} · {{ room.kind }} · {{ room.role }}</p>
+        <p class="kicker">{{ room.org }} / {{ room.space }} · {{ room.kind }} · {{ profiles[room.role]||room.role }}</p>
         <h2>{{ room.label }}</h2>
         @if(room.permissions.length){
           <form class="stack" (submit)="$event.preventDefault();post(room,kind.value,title.value,body.value,parent.value)">
             <div class="row"><label>Contribution<select #kind>@for(p of room.permissions;track p){<option>{{ p }}</option>}</select></label>
               <label>Rattachement<select #parent><option value="">Sans parent</option>
               @for(r of room.records;track r.id){<option [value]="r.id">#{{ r.id }} · {{ r.title }}</option>}</select></label></div>
+            @if(draft){<p>Résumé personnel disponible. Vérifiez le contenu et les destinataires avant publication.</p>
+              <button type="button" (click)="title.value=draft.title;body.value=draft.body">Charger le résumé dans ce formulaire</button>}
             <label>Titre<input #title required maxlength="180"></label>
             <label>Texte visible par tous les membres<textarea #body required rows="4" maxlength="6000"></textarea></label>
-            <small>Commentaires et annotations exigent un parent. Une publication reste interne au groupe. Vérifiez les données personnelles avant envoi.</small>
+            <small>Reliez les commentaires, annotations, révisions, responsabilités et avis au document concerné. Un avis indépendant doit concerner un autre auteur. Une publication reste interne au groupe. Vérifiez les données personnelles avant envoi.</small>
             <button class="primary" [disabled]="busy()">Relire et confirmer l’envoi</button>
           </form>
         }
@@ -84,6 +87,8 @@ function valid(v:unknown,org:string,space:string):v is Space{
 })
 export class FederationComponent implements OnDestroy{
   readonly enabled=config.federation;
+  readonly draft=inject(ReportHandoff).take();
+  readonly profiles:Record<string,string>={owner:'Administrateur',editor:'Chercheur',student:'Étudiant',contributor:'Contributeur',reader:'Observateur'};
   readonly current=signal<Space|null>(null);readonly message=signal('');readonly busy=signal(false);
   readonly filter=signal('');
   readonly visible=computed(()=>this.current()?.records.filter(r=>[r.kind,r.title,r.content].join(' ').toLowerCase().includes(this.filter().toLowerCase()))??[]);
@@ -108,7 +113,7 @@ export class FederationComponent implements OnDestroy{
   ngOnDestroy(){this.close();}
   post(room:Space,kind:string,title:string,content:string,parent:string){
     if(room!==this.current()||!room.permissions.includes(kind)||this.busy())return;
-    if(!parent&&['Annotation','Commentaire'].includes(kind)){this.message.set('Sélectionnez le document de rattachement.');return;}
+    if(!parent&&['Annotation','Commentaire','Révision','Responsabilité','Avis indépendant'].includes(kind)){this.message.set('Sélectionnez le document de rattachement.');return;}
     if(window.confirm('Publier dans '+room.org+' / '+room.space+' ?\n'+kind+' · '+title+'\n'+content))
       void this.load(room.org,room.space,{kind,title,content,parent:parent||null,consent:true});
   }

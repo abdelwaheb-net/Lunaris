@@ -92,6 +92,7 @@
           <app-science-plot [lines]="lines()" [xlabel]="out.x.label+' ('+out.x.unit+')'" [ylabel]="out.curves[metric()].label+' ('+out.curves[metric()].unit+')'"/>
           <div class="row">
             <button (click)="db.export(r)">Exporter JSON</button>
+            <a routerLink="/investigation" [queryParams]="{run:r.id}">Concevoir une investigation →</a>
             <a routerLink="/confrontation" (click)="db.selected.set(r.id)">Comparer à des observations →</a>
             @if(visual.includes(m.id)){<a routerLink="/immersion" (click)="db.selected.set(r.id)">Immersion →</a>}
           </div>

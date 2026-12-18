@@ -9,8 +9,9 @@ interface NavigationLabels {
 
 export const navigationLabels: Record<Preferences['locale'], NavigationLabels> = {
   'fr-FR': {
-    sections: ['Univers numérique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
+    sections: ['Recherche scientifique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
+      'investigation':'Laboratoire de recherche',
       'simulateur':'Simulateur cosmique',
       'extremes':'Physique extrême',
       'mondes':'Mondes planétaires',
@@ -36,7 +37,7 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
       'echange':'Sources et données',
       'ingenierie':'Ingénierie spatiale',
       'astronomie':'Tableau astronomique',
-      '':'Centre de commande', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
+      '':'Centre de recherche', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
       planetarium:'Planétarium', assistant:'Intelligence universelle', meteo:'Environnement spatial', satellites:'Satellites',
       jumeau:'Jumeau Terre et espace', missions:'Missions interplanétaires', exoplanetes:'Labo exoplanètes',
       evenements:'Veille et événements', conditions:'Planifier la nuit', communaute:'Mon observatoire',
@@ -52,12 +53,13 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
     }
   },
   'en-GB': {
-    sections: ['Cosmic laboratory','Labs and tools','Observe','Community'], map:'Live map', globe:'3D Earth',
+    sections: ['Research','Labs and tools','Observe','Community'], map:'Live map', globe:'3D Earth',
     destinations: {} // English route titles are the fallback.
   },
   'ar-TN': {
     sections: ['المنصة','الفهارس والحسابات','الرصد','المجتمع'], map:'الخريطة المباشرة', globe:'الأرض ثلاثية الأبعاد',
     destinations: {
+      'investigation':'مختبر البحث العلمي',
       'simulateur':'المحاكي الكوني',
       'extremes':'الفيزياء القصوى',
       'mondes':'العوالم الكوكبية',

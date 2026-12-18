@@ -1,0 +1,132 @@
+@let s=study(); @let p=draft(); @let ch=channel(); @let fieldInfo=field();
+<div class="research-grid">
+  <article class="panel stack">
+    <p class="kicker">Protocole · {{ s.model.fidelity }}</p>
+    <h2>{{ s.model.name }}</h2><p class="equation">{{ s.model.formula }}</p>
+    <label>Variable indépendante<select #varKey (change)="vary(varKey.value)">
+      @for(f of fields();track f.key){<option [value]="f.key" [selected]="p.key===f.key">{{ f.label }} · {{ f.unit }}</option>}
+    </select></label>
+    <div class="pair">
+      <label>Minimum<input type="number" step="any" #lo [value]="p.low" (input)="update({low:lo.valueAsNumber})"></label>
+      <label>Maximum<input type="number" step="any" #hi [value]="p.high" (input)="update({high:hi.valueAsNumber})"></label>
+    </div>
+    <small>{{ fieldInfo.min }} à {{ fieldInfo.max }} {{ fieldInfo.unit }} · points uniformément espacés</small>
+    <label>Nombre de scénarios<select #steps (change)="update({count:+steps.value})">
+      @for(n of [3,5,7,9];track n){<option [selected]="p.count===n">{{ n }}</option>}
+    </select></label>
+    <label>Grandeur étudiée<select #curve (change)="update({curve:+curve.value,gaussian:false})">
+      @for(label of ch.labels;track label){<option [value]="$index" [selected]="p.curve===$index">{{ label.replace('|',' · ') }}</option>}
+    </select></label>
+    <div class="pair">
+      <label>Seuil H₁ · {{ ch.yUnit }}<input #threshold type="number" min="0" step="any" [value]="p.threshold" (input)="update({threshold:threshold.valueAsNumber})"></label>
+      <label>RMSE cible ≤ {{ ch.yUnit }}<input #tol type="number" min="0" step="any" [value]="p.tolerance" (input)="update({tolerance:tol.valueAsNumber})"></label>
+    </div>
+    <small>À zéro, tout écart non nul dépasse le seuil, y compris un arrondi. Fixez des seuils adaptés à vos données avant le calcul.</small>
+    <details><summary>Conditions initiales et paramètres fixes</summary>
+      <div class="pair">
+        @for(f of s.model.fields;track f.key){
+          @if(f.key!==p.key){
+            <label>{{ f.label }} · {{ f.unit }}
+              @if(f.choices;as list){<select #choice (change)="edit(f.key,+choice.value)">
+                @for(v of list;track v){<option [value]="$index" [selected]="p.spec.params[f.key]===$index">{{ v }}</option>}
+              </select>}@else{<input type="number" step="any" #param [value]="p.spec.params[f.key]" (input)="edit(f.key,param.valueAsNumber)">
+                <small>{{ f.min }} – {{ f.max }}</small>}
+            </label>
+          }
+        }
+      </div>
+    </details>
+    <small>{{ p.spec.source }} · valeurs ajustables. {{ s.model.validity }} {{ s.model.limits }}</small>
+    <label><input type="checkbox" #rank [checked]="p.rank" (change)="update({rank:rank.checked})"> Classer les paramètres autour du scénario central (±5 %, jusqu’à {{ 2*fields().length }} calculs locaux supplémentaires).</label>
+    @if(s.data&&s.protocol.curve===p.curve){
+      <label><input type="checkbox" #gauss [checked]="p.gaussian" (change)="update({gaussian:gauss.checked})"> Activer le calcul bayésien discret. J’admets des erreurs gaussiennes indépendantes de σ connus et un a priori uniforme sur les points.</label>
+    }
+    @if(error()){<p role="alert">{{ error() }}</p>}
+    @if(changed()){
+      <p>Modifications en attente. Enregistrer crée une révision sans les avis ni les résultats antérieurs. Changer de grandeur détache aussi la série de la nouvelle révision.</p>
+      <button [disabled]="engine.locked()||!!error()" (click)="engine.protocol(s,p,false)">Enregistrer le protocole</button>
+      <button (click)="draft.set(s.protocol)">Revenir à la version enregistrée</button>
+    }@else if(!s.approved){
+      <button class="primary" [disabled]="engine.locked()||!!error()||!!s.data&&!s.data.checkedBy" (click)="engine.protocol(s,p,true)">J’approuve le protocole · {{ s.author }}</button>
+    }@else{
+      <small>Protocole approuvé par {{ s.approved.by }} · {{ p.count }} scénarios locaux</small>
+      <button class="primary" [disabled]="engine.locked()" (click)="engine.launch(s)">{{ s.result?'Reproduire à paramètres identiques':s.pending||s.failure?'Relancer depuis le début':'Lancer le balayage' }}</button>
+    }
+  </article>
+  <div class="stack">
+    @if(!changed()){
+      <article class="panel stack">
+        <p class="kicker">Mesures facultatives · données privées</p>
+        <h2>{{ ch.name }} selon {{ ch.axis }}</h2>
+        @if(s.data;as d){
+          <p>{{ d.file }} · {{ d.source }} · {{ d.version }}</p>
+          <small>SHA-256 · {{ d.digest }}<br>x en {{ d.xUnit }} → {{ ch.unit }}, décalage {{ d.offset }} {{ ch.unit }} · y en {{ d.yUnit }} → {{ ch.yUnit }}</small>
+          <details><summary>Premières lignes du fichier</summary><pre>{{ d.csv.slice(0,600) }}</pre></details>
+          @if(!d.checkedBy){<button [disabled]="engine.locked()" (click)="engine.verify(s)">J’ai vérifié la source, les unités et l’origine</button>}
+          @else{<small>Relecture déclarée · {{ d.checkedBy }}</small>}
+          <button [disabled]="engine.locked()" (click)="engine.detach(s)">Créer une version sans ce CSV</button>
+        }@else{
+          <p>Sans mesures, le balayage évalue la sensibilité du modèle.</p>
+          <details><summary>Joindre des observations et calibrer</summary>
+            <div class="stack">
+              <label>CSV UTF-8 · x,y ou x,y,sigma · point décimal, 2 à 3 000 lignes<input #file type="file" accept=".csv,text/csv"></label>
+              <label>Source, cible et calibration<input #origin maxlength="450"></label>
+              <label>Version ou date des données<input #version maxlength="120"></label>
+              <div class="pair">
+                <label>Unité de x<select #ux>@for(u of units(ch.unit);track u){<option [selected]="u===ch.unit">{{ u }}</option>}</select></label>
+                <label>Unité de y et σ<select #uy>@for(u of units(ch.yUnit);track u){<option [selected]="u===ch.yUnit">{{ u }}</option>}</select></label>
+              </div>
+              <label>Décalage de x après conversion · {{ ch.unit }}<input type="number" #offset step="any" value="0"></label>
+              <small>Abscisses distinctes. Le fichier sera enregistré dans la nouvelle version du projet. Les valeurs seront contrôlées au calcul.</small>
+              <button [disabled]="engine.locked()" (click)="engine.attach(s,file.files?.item(0),origin.value,version.value,ux.value,uy.value,offset.valueAsNumber)">Joindre et réviser le protocole</button>
+            </div>
+          </details>
+        }
+      </article>
+    }
+    @if(s.failure){<p role="alert">{{ s.failure }}</p>}
+    @if(!changed()&&s.result;as r){
+      @let f=r.findings;
+      <article class="panel stack">
+        <div class="row between"><p class="kicker">Résultat calculé · {{ f.scenarios.length }} points de grille</p>
+          <a routerLink="/provenance" [queryParams]="{dossier:r.trace}">Dossier →</a></div>
+        <h2>Amplitude maximale · {{ fmt(f.effect) }} {{ ch.yUnit }}</h2>
+        <p>{{ f.effect>p.threshold?'H₁':'H₀' }} correspond au critère numérique sur cette grille. Sensibilité moyenne par étendue · {{ fmt(f.slope) }} {{ ch.yUnit }} / {{ fieldInfo.unit }}.</p>
+        <small>Maximum des étendues sur 81 abscisses communes de {{ fmt(f.range[0]) }} à {{ fmt(f.range[1]) }} {{ ch.unit }}. Interpolation linéaire, aucune inférence causale.</small>
+        @if(s.prior;as prev){<small>Révision précédente · {{ prev.key }} · amplitude {{ fmt(prev.effect) }} {{ prev.unit }}. Comparer uniquement des grandeurs et domaines équivalents.</small>}
+        @if(f.paired;as c){
+          <div class="row">@for(tab of ['Scénarios','Calibration','Résidus','Poids'];track tab){
+            @if(tab!=='Poids'||f.interval){<button (click)="mode.set(tab)" [attr.aria-pressed]="mode()===tab">{{ tab }}</button>}
+          }</div>
+          <p>{{ c.rows.length }} paires · {{ c.outside.length }} exclusions · {{ f.anomalies.length }} écarts à examiner</p>
+          <p>Minimum de {{ c.chi2===null?'RMSE':'χ²' }} · {{ p.key }} = {{ fmt(f.scenarios[f.best!].parameter) }} {{ fieldInfo.unit }}. RMSE {{ fmt(c.rmse) }} {{ c.unit }} · {{ c.rmse<=p.tolerance?'cible atteinte':'cible dépassée' }}.</p>
+          <small>Biais {{ fmt(c.bias) }} · écart absolu moyen {{ fmt(c.mae) }} {{ c.unit }} · χ² brut {{ c.chi2===null?'indisponible':fmt(c.chi2) }}. {{ c.transformations.method }}. Même série utilisée pour ajuster et évaluer.</small>
+          @if(f.interval;as interval){<p>Intervalle crédible discret à 95 % · {{ fmt(interval[0]) }} – {{ fmt(interval[1]) }} {{ fieldInfo.unit }}</p>}
+          @if(f.alternative;as alt){<p>Comparaison à paramètres identiques · {{ alt.label }} · RMSE {{ fmt(alt.rmse) }} {{ c.unit }}</p>}
+          <details><summary>Résidus individuels et exclusions</summary><div class="scroller">
+            @for(row of c.rows;track row.line){<p>L{{ row.line }} · {{ fmt(row.t) }} · mesure {{ fmt(row.observed) }} · modèle {{ fmt(row.expected) }} · Δ {{ fmt(row.delta) }} {{ c.unit }}</p>}
+            @for(row of c.outside;track row.line){<p>L{{ row.line }} · {{ fmt(row.t) }} {{ c.axis }} hors domaine</p>}
+          </div></details>
+        }
+        <app-science-plot [lines]="lines()" [xlabel]="versusParameter()?fieldInfo.label+' · '+fieldInfo.unit:ch.axis+' · '+ch.unit"
+          [ylabel]="versusParameter()?lines()[0].title:ch.name+' · '+ch.yUnit"/>
+        @if(f.ranking.length){
+          <details open><summary>Influence des paramètres autour du point central</summary>
+            <small>Écart maximal de {{ ch.name }} entre les deux variations de chaque paramètre, à abscisses communes. Les domaines comparés peuvent varier. Un effet local ne garantit aucune causalité.</small>
+            @for(item of f.ranking;track item.key){
+              <p>{{ item.key }} · {{ fmt(item.value) }} {{ item.unit }} → {{ item.impact===null?'variation non calculable':fmt(item.impact)+' '+ch.yUnit }}</p>
+            }
+          </details>
+        }
+        @for(note of f.notes;track $index){<small>{{ note }}</small>}
+        @for(row of f.scenarios;track $index){
+          <details><summary>{{ p.key }} = {{ fmt(row.parameter) }} {{ fieldInfo.unit }} {{ row.fit?' · RMSE '+fmt(row.fit.rmse):'' }} {{ row.weight!==undefined?' · poids '+fmt(row.weight):'' }}</summary>
+            @for(m of row.metrics;track m.label){<p>{{ m.label }} · {{ fmt(m.value) }} {{ m.unit }}</p>}
+            @for(note of row.diagnostics;track $index){<p>{{ note }}</p>}
+            <a routerLink="/simulateur" [queryParams]="{model:s.model.id}" (click)="engine.sendToStudio(s,$index)">Ouvrir ce scénario dans le simulateur →</a>
+          </details>
+        }
+      </article>
+    }@else{<article class="panel"><h2>Méthode</h2><p>La grille fait varier un paramètre et maintient les autres fixes. Le classement utilise le minimum de χ² avec σ positifs, sinon la RMSE. La couverture des mesures doit être identique pour tous les scénarios.</p></article>}
+  </div>
+</div>

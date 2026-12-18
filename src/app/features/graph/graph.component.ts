@@ -31,6 +31,7 @@ import { RelationshipsComponent } from './relationships.component';
             <div class="row between"><span class="kicker">{{ item.type }}</span>
               <button [attr.aria-pressed]="state.favorites().includes(item.name)" (click)="state.toggle(item.name)">★ Favori</button></div>
             <h2>{{ item.name }}</h2><p>{{ item.detail }}</p>
+            <p><a routerLink="/investigation" [queryParams]="{objet:item.name}">Étudier cet objet →</a></p>
             <div class="row"><a [href]="item.source.url" target="_blank" rel="noopener noreferrer">{{ item.source.name }} ↗</a>
               @if(item.route){<a [routerLink]="item.route" [queryParams]="item.source.url.startsWith('/')?null:item.route==='/planetarium'?{astre:item.name}:{objet:item.name}">Explorer →</a>}</div>
             @if(state.temporary()){<small>Favoris temporaires sur cet appareil.</small>}

@@ -1,7 +1,8 @@
 // All private queries carry the complete scope. The host, never a request body, supplies identity.
 const reply=(status,data={})=>Response.json(data,{status,headers:{'cache-control':'private, no-store','x-content-type-options':'nosniff'}});
-const kinds=['Projet','Référence','Observation','Annotation','Commentaire','Publication'];
-const rights={reader:[],contributor:kinds.slice(1,5),editor:kinds.slice(0,5),owner:kinds};
+const kinds=['Projet','Référence','Observation','Annotation','Commentaire','Publication','Révision','Responsabilité','Avis indépendant'];
+const linked=['Annotation','Commentaire','Révision','Responsabilité','Avis indépendant'];
+const rights={reader:[],student:['Annotation','Commentaire'],contributor:kinds.slice(1,5),editor:[...kinds.slice(0,5),...kinds.slice(6)],owner:kinds};
 async function read(request){
   if(!request.body||request.headers.get('content-type')?.split(';')[0]!=='application/json')throw new Error();
   let bytes=0;
@@ -15,7 +16,7 @@ async function read(request){
   if(consent!==true||!kinds.includes(kind)||typeof title!=='string'||!title.trim()||title.length>180||
     typeof content!=='string'||!content.trim()||content.length>6000||
     parent!==null&&(typeof parent!=='string'||!/^\d{1,18}$/.test(parent))||
-    ['Annotation','Commentaire'].includes(kind)&&!parent)throw new Error();
+    linked.includes(kind)&&!parent)throw new Error();
   return {kind,title:title.trim(),content:content.trim(),parent};
 }
 export function createFederation({authenticate,consumeQuota,pool}){
@@ -47,6 +48,10 @@ export function createFederation({authenticate,consumeQuota,pool}){
       }
       let id=null;
       if(write){
+        if(data.kind==='Avis indépendant'){
+          const parent=await db.query('SELECT 1 FROM lunaris.records WHERE org=$1 AND space=$2 AND actor<>$3 AND id=$4 FOR SHARE',[...scope,data.parent]);
+          if(!parent.rows.length){await db.query('ROLLBACK');return reply(403);}
+        }
         const saved=await db.query(
           'INSERT INTO lunaris.records(org,space,actor,kind,title,content,parent) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id::text',
           [...scope,data.kind,data.title,data.content,data.parent]);

@@ -16,6 +16,7 @@ const browser=window as Window & SpeechBrowser;
 const RecognitionCtor=browser.SpeechRecognition??browser.webkitSpeechRecognition;
 export type ViewAction='pause'|'play'|'zoom'|'out'|'reset';
 const routes:[RegExp,string][]=[
+  [/investigation|laboratoire de recherche|hypotheses?|calibrer/,'investigation'],
   [/simulateur cosmique/,'simulateur'],[/centre de calcul/,'calculs'],[/modelisation/,'modelisation'],[/registre des modeles/,'modeles'],
   [/physique extreme/,'extremes'],[/physique fondamentale/,'physique'],[/mondes planetaires/,'mondes'],[/evolution galactique/,'galaxies'],
   [/espace.temps/,'espace-temps'],[/mesures et modeles/,'confrontation'],[/immersion/,'immersion'],
