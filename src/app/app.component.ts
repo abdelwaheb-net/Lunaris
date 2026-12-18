@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { destinations } from './routes';
+import { navigation as destinations } from './core/navigation';
+import { VoiceComponent } from './features/voice/voice.component';
 import { navigationLabels } from './core/navigation-labels';
 import { PreferencesService } from './core/preferences.service';
 import { LocationPickerComponent } from './shared/location-picker.component';
@@ -11,7 +12,7 @@ import { NotificationService } from './features/notifications/notifications.serv
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, LocationPickerComponent, LiveMapComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, LocationPickerComponent, LiveMapComponent, VoiceComponent],
   templateUrl: './app.component.html', styleUrl: './shell.css'
 })
 export class AppComponent {

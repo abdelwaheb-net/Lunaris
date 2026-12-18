@@ -2,11 +2,12 @@
   @if (!immersive()) {
     @if (menu()) { <button class="scrim" (click)="menu.set(false)" aria-label="Fermer le menu"></button> }
     <aside>
-      <a class="logo" routerLink="/" (click)="menu.set(false)"><i></i>Lunaris<sup>2.0</sup></a>
+      <a class="logo" routerLink="/" (click)="menu.set(false)"><i></i>Lunaris<sup>3.0</sup></a>
+      <span class="signature">Beyond Observation</span>
       <nav aria-label="Observatoire spatial" [attr.lang]="locale()" [attr.dir]="locale()==='ar-TN'?'rtl':'ltr'">
         @for (item of routes; track item.path) {
-          @if ($index === 0 || $index === 6 || $index === 12) {
-            <small>{{ labels().sections[$index / 6] }}</small>
+          @if (item.path === '' || item.path === 'meteo' || item.path === 'academie') {
+            <small>{{ labels().sections[item.path===''?0:item.path==='meteo'?1:2] }}</small>
           }
           <a [routerLink]="'/' + item.path" routerLinkActive="current" ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{exact: true}" (click)="menu.set(false)">
@@ -21,6 +22,7 @@
       <app-location-picker />
       <span class="zone">{{ selected().timezone }}</span>
       <time><i></i>{{ time.format(time.now(),'clock') }}</time>
+      <app-voice/>
       <button class="map" (click)="openLiveMap(liveDialog)" aria-haspopup="dialog" title="Carte astronomique en direct">
         <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
         <span [attr.lang]="locale()">{{ labels().map }}</span>

@@ -15,6 +15,7 @@ import { NotificationService } from './notifications.service';
             <div class="rule">
               <a [routerLink]="event.link">{{ event.title }} ↗</a>
               <p>{{ service.time.format(event.time,'stamp') }} {{ event.detail }}</p>
+              @if(service.pinned(event.time,event.title)){<button (click)="service.togglePin(event.time,event.title)">Retirer le rappel</button>}
             </div>
           } @empty {<p>Aucun événement actif disponible.</p>}
         </section>
@@ -36,7 +37,9 @@ import { NotificationService } from './notifications.service';
             <small>Aucun calcul de passage pour ce lieu. Ouvrez le suivi pour charger un satellite.</small>
           }
           @if (service.prefs.value().alerts.meteor) {
-            <small>{{ !service.meteorConfigured?'Catalogue météorique non configuré.':service.meteors.status()==='error'?'Catalogue inaccessible.':'Pics mondiaux, visibilité locale non garantie.' }}</small>
+            <small>{{ service.meteors.status()==='error'?'Catalogue distant inaccessible.':'' }}
+              @if(!service.meteors.data()){<a [href]="service.meteorSource" target="_blank" rel="noopener">Sélection IMO 2027</a>}
+              Pics mondiaux, visibilité locale non garantie.</small>
           }
           <small>Les passages dépendent des calculs du dernier <a routerLink="/satellites">satellite consulté</a> pour ce lieu pendant la session.</small>
         </section>

@@ -1,11 +1,11 @@
 <section class="module stack overview" [class.daylight]="sunAltitudeDeg()>=0">
   <div class="row between">
     <div>
-      <p class="kicker">Lunaris · Poste d’observation</p>
+      <p class="kicker">Command Center · Intelligent Space Observatory</p>
       <h1>{{ selected().city }} <span>{{ selected().country }}</span></h1>
       <p>{{ dateLabel() }} · {{ localSkyTime() }} · {{ selected().timezone }}</p>
     </div>
-    <a routerLink="/ciel" class="btn primary">Explorer le ciel ↗</a>
+    <div class="row"><a routerLink="/ciel" class="btn">Explorer le ciel ↗</a><a routerLink="/conditions" class="btn primary">Planifier la nuit ↗</a></div>
   </div>
   <div class="split">
     <article class="panel lunar-feature">
@@ -36,16 +36,18 @@
   </div>
   <div class="split">
     <div class="panel">
-      <div class="row between"><h2>Prochains rendez-vous</h2><a routerLink="/eclipses">Éclipses ↗</a></div>
+      <div class="row between"><h2>Prochains rendez-vous</h2><a routerLink="/evenements">Calendrier ↗</a></div>
       @for (e of events().slice(0,4); track $index) {
         <a class="rule row between event" [routerLink]="e.link"><span>{{ e.title }}</span><small>{{ time.format(e.time,'stamp') }} ↗</small></a>
       }
     </div>
     <div class="quick">
-      <a routerLink="/planetarium"><span>◎</span>Planétarium</a>
-      <a routerLink="/assistant"><span>✦</span>Lunaris AI</a>
-      <a routerLink="/satellites"><span>⌖</span>ISS & satellites</a>
-      <a routerLink="/photo"><span>◈</span>Photographie</a>
+      @for(entry of shortcuts;track entry.path){
+        <a [routerLink]="'/'+entry.path">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="entry.icon"/></svg>
+          {{ entry.title }} <small>↗</small>
+        </a>
+      }
     </div>
   </div>
   <div class="row jump">

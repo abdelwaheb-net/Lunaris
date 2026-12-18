@@ -1,0 +1,22 @@
+export const navigation = [
+  {path:'',title:'Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'assistant',title:'Intelligence',icon:'M10 3l2.5 7L20 12l-7.5 2L10 21l-2-7-6-2 6-2zM19 2v5m-2.5-2.5h5'},
+  {path:'ciel',title:'Sky Observatory',icon:'M2 17a10 10 0 0 1 20 0M2 18h20M12 5v5m-2-2h4M6 12l2 2m10-2-2 2'},
+  {path:'planetarium',title:'Universe Simulator',icon:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'},
+  {path:'jumeau',title:'Cosmic Digital Twin',icon:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18'},
+  {path:'lune',title:'Moon',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'},
+  {path:'systeme',title:'Solar System',icon:'M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M3 18C-3 10 20 0 21 6S4 24 3 18Z'},
+  {path:'meteo',title:'Space Weather',icon:'M1 13h5l3-9 5 16 3-10 2 3h4'},
+  {path:'satellites',title:'Satellites',icon:'M8 12l5-5 5 5-5 5zM3 6l4-4 4 4-4 4zM14 18l4-4 4 4-4 4zM9 15l-5 5m0-7a7 7 0 0 1 7 7'},
+  {path:'missions',title:'Missions',icon:'M13 4l7-1-1 7L9 20l-5-5zM11 8 5 9l-3 4 4 1m10-1-1 6-4 3-1-4m-6 1-2 3M14 8l2 2'},
+  {path:'exoplanetes',title:'Exoplanets',icon:'M6 10a6 6 0 1 1 12 4 6 6 0 1 1-12-4M4 11c-5 5-2 9 7 5s15-10 8-10M4 3v4M2 5h4'},
+  {path:'evenements',title:'Events',icon:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2'},
+  {path:'eclipses',title:'Eclipses',icon:'M20 12a8 8 0 1 0-16 0 8 8 0 0 0 16 0M12 1v3m0 16v3M1 12h3m16 0h3'},
+  {path:'conditions',title:'Sky Intelligence',icon:'M3 19h18M6 15v-3m6 3V6m6 9V9M3 7l6-4'},
+  {path:'photo',title:'Photography',icon:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0'},
+  {path:'sites',title:'Dark Sky',icon:'M2 20l8-13 5 8 3-5 5 10zM18 2v5m-2.5-2.5h5'},
+  {path:'academie',title:'Academy',icon:'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14'},
+  {path:'communaute',title:'Community',icon:'M4 20v-2a6 6 0 0 1 12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 5a3 3 0 0 1 0 6m2 3q3 1 3 6'},
+  {path:'alertes',title:'Notifications',icon:'M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3zM10 21h4'},
+  {path:'reglages',title:'Settings',icon:'M3 7h4m5 0h9M3 17h10m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'}
+] as const;

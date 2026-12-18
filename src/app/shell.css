@@ -1,17 +1,17 @@
-:host { display:block; min-height:100dvh; background:radial-gradient(ellipse at 70% 5%,#16264e77, transparent 52%),#070c1a; color:#f1f5ff }
-.shell { --rail:220px; margin-left:var(--rail); min-height:100dvh }
+:host { display:block; min-height:100dvh; background:radial-gradient(ellipse 80vw 75vh at 84% 6%,#172f60aa,transparent),radial-gradient(ellipse 65vw 60vh at 33% 33%,#241447aa,transparent),#060a15; color:#f1f5ff }
+.shell { --rail:238px; margin-left:var(--rail); min-height:100dvh }
 .shell.immersive { margin:0 }
 a { text-decoration:none;color:inherit }
 button { background:none;border:none;cursor:pointer;color:inherit;font:inherit }
 svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none }
 aside { position:fixed;left:0;inset-block:0;width:var(--rail);z-index:60;overflow:auto;scrollbar-width:thin;
   padding:0 14px 26px;box-sizing:border-box;background:linear-gradient(165deg,#111a35,#080e20 48%);border-right:1px solid #23304d }
-.logo { display:flex;align-items:center;gap:10px;height:76px;font-size:23px;font-weight:650;letter-spacing:-1px;padding:0 9px }
+.logo { display:flex;align-items:center;gap:10px;height:63px;font-size:23px;font-weight:650;letter-spacing:-1px;padding:0 9px }
 .logo i { height:30px;width:30px;border-radius:50%;box-shadow:inset 7px -4px 0 #b5c8ff;transform:rotate(-25deg);position:relative }
 .logo i:after { content:'✦';font-style:normal;position:absolute;top:1px;right:-2px;font-size:15px;color:#a28aff }
-sup { color:#b3a2ff;font:11px 'DM Mono',monospace;align-self:flex-start;margin-top:22px;letter-spacing:0 }
-nav small { display:block;margin:19px 13px 7px;font-weight:600;font-size:10px;text-transform:uppercase;color:#8293b8;letter-spacing:2px }
-nav a { display:flex;align-items:center;gap:12px;padding:0 12px;height:clamp(35px,4.8vh,46px);border-radius:10px;font-size:14px;color:#b4c1df;transition:background .2s,color .2s }
+sup { color:#b3a2ff;font:11px 'DM Mono',monospace;align-self:flex-start;margin-top:17px;letter-spacing:0 }
+nav small { display:block;margin:15px 13px 6px;font-weight:600;font-size:10px;text-transform:uppercase;color:#8293b8;letter-spacing:2px }
+nav a { display:flex;align-items:center;gap:12px;padding:0 12px;min-height:clamp(36px,4.35vh,46px);border-radius:10px;font-size:14px;color:#b4c1df;transition:background .2s,color .2s }
 a:hover,button:hover { color:#fff;background:#738bd819 }
 nav .current { background:linear-gradient(95deg,#294578,#40346a80);color:white;box-shadow:inset 3px 0 #87b5ff }
 .current svg { color:#a6c9ff } nav b { margin-left:auto;color:#ffda93 }
@@ -29,13 +29,23 @@ header a { background:#244382;border-color:#4676c7 }
 .live-dialog {width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#090e23;color:white}
 .live-dialog>p { text-align:center;margin-top:40vh }
 footer { padding:26px;text-align:center } footer a { color:#abcaff }
-@media(max-width:1100px) { .zone {display:none} }
+@media(max-width:1230px) { .zone {display:none} }
 @media(max-width:940px) {
   .shell {margin:0} .menu {display:block;font-size:21px} aside {display:none} .expanded aside {display:block}
   .scrim {position:fixed;inset:0;background:#030714aa;z-index:55}
 }
-@media(max-width:680px) {
+@media(max-width:780px) {
   header { gap:6px;padding-inline:8px;min-height:62px } header a,.map {padding:9px;font-size:12px} .map span {display:none}
   time {font-size:12px} time i { display:none }
 }
-@media(max-width:470px) {time {display:none}.map {margin-left:auto}header a {padding-inline:6px}}
+@media(max-width:540px) {time {display:none}.map {margin-left:auto}header a {padding-inline:6px}}
+.signature{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a2add3;margin:-5px 8px 24px}
+.logo i{background:radial-gradient(ellipse at 80% 40%,#3a286c,#111936);box-shadow:inset 7px -4px 0 #b5c8ff,0 0 24px #7067f155}
+.logo sup{color:#cdbdff;background:#50398859;padding:3px 6px;border-radius:7px}
+nav a{border:1px solid transparent}
+nav .current{background:linear-gradient(108deg,#24487699,#54379966);border-color:#7f94eb54}
+nav small{color:#93a8cd}
+header{z-index:45;box-shadow:0 12px 32px #06091733}
+@media(max-width:1040px){.map span{display:none}}
+@media(max-width:400px){header{gap:4px}header a{max-width:60px;white-space:normal;font-size:10px}.menu{padding:3px}}
+@media(max-width:350px){header{flex-wrap:wrap}}

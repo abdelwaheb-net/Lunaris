@@ -1,5 +1,6 @@
 import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { navigation as destinations } from '../../core/navigation';
 import { RouterLink } from '@angular/router';
 import { AstronomyService } from '../../core/astronomy.service';
 import { AstronomicalEventsService } from '../../core/astronomical-events.service';
@@ -17,6 +18,7 @@ import { SunCurveComponent } from '../../shared/sun-curve.component';
   styleUrls: ['../../app.component.css','./dashboard.component.css']
 })
 export class DashboardComponent {
+  readonly shortcuts=destinations.filter(item=>['planetarium','assistant','jumeau','missions','exoplanetes','communaute'].includes(item.path));
   private readonly astronomy = inject(AstronomyService);
   readonly core = inject(EphemerisService);
   readonly time = this.core.time;

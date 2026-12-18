@@ -16,12 +16,14 @@
 .twilights article {display:grid;gap:6px;background:#14213b;border:1px solid #314364;border-radius:14px;padding:16px}
 .twilights b {color:#e4ecff;font:500 15px 'DM Sans',sans-serif}
 .twilights span,.twilights+small {font-size:13px;color:#abbedb}
-.quick {display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.quick a {display:grid;align-content:center;gap:6px;padding:16px;background:linear-gradient(130deg,#172545,#191837);
-  border-radius:17px;border:1px solid var(--line);font-size:14px;color:#e8efff;transition:transform .18s}
-.quick span {font-size:28px;line-height:1;color:#90baff}
-.quick a:nth-child(2) span,.quick a:nth-child(3) span {color:#c1a2ff}
-.quick a:hover {text-decoration:none;transform:translateY(-2px);border-color:#6183bb}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick a{display:grid;gap:12px;position:relative;align-content:center;font-size:14px;padding:16px;
+  background:radial-gradient(ellipse at 100% 0,#657ee72a,transparent 78%),#101931bb;
+  border:1px solid #7992e339;border-radius:18px;color:#e5ecff;transition:transform .2s,border-color .2s}
+.quick svg{width:24px;height:24px;stroke:#9ed7ff;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.quick a:nth-child(2n) svg{stroke:#c9afff}
+.quick small{position:absolute;top:12px;right:16px;color:#a9b6d8}
+.quick a:hover{text-decoration:none;transform:translateY(-2px);border-color:#86a5fa}
 .jump a {padding:6px 12px;border-radius:10px;font-size:13px;background:#162443}
 main.theme-night,main.theme-night .section {background:transparent;color:#eef4ff}
 main .section {padding-block:32px;scroll-margin-top:64px}

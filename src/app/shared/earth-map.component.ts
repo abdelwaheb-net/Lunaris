@@ -14,6 +14,7 @@ export interface MapPoint { coordinates:Pair; name:string; color?:string; radius
 export class EarthMapComponent {
   readonly points=input<MapPoint[]>([]);
   readonly path=input<Pair[]>([]);
+  readonly shade=input<Pair[]>([]);
   readonly focus=input<Pair>([18,0]);
   readonly zoom=input(2);
   readonly night=input(false);
@@ -54,6 +55,8 @@ export class EarthMapComponent {
       const map=this.instance();
       if(!map) return;
       const group=L.layerGroup().addTo(map);
+      const shade=this.shade();
+      if(shade.length)L.polygon(shade,{stroke:false,fillColor:'#020a2b',fillOpacity:.61,interactive:false}).addTo(group);
       for (const p of this.points()) {
         const label=document.createElement('span');
         label.textContent=p.name;

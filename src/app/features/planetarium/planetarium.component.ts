@@ -1,19 +1,45 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { VoiceService } from '../voice/voice.service';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { PreferencesService } from '../../core/preferences.service';
+import { RouterLink, ActivatedRoute } from '@angular/router';
+import { ThreeSceneComponent } from './three-scene.component';
+import { BodyPanelComponent } from './body-panel.component';
+import { SimulationTimeController } from './simulation-time.service';
+import { EclipseCalculationsService } from '../../core/eclipse-calculations.service';
+import { EclipseDiagramComponent } from '../eclipses/eclipse-diagram.component';
 import { dayMs } from '../../core/config';
 import { Camera, PlanetariumService } from './planetarium.service';
 
 const home:Camera = { yaw:.25,pitch:.72,zoom:1,x:0,y:0 };
 
 @Component({
-  providers:[PlanetariumService],
+  providers:[PlanetariumService,SimulationTimeController], imports:[ThreeSceneComponent,BodyPanelComponent,EclipseDiagramComponent,RouterLink],
   template:`
     <main class="module stack">
       <div class="row between">
-        <div><p class="kicker">Géométrie héliocentrique</p><h1>Planétarium 3D</h1></div>
+        <div><p class="kicker">Géométrie héliocentrique</p><h1>Universe Simulator</h1></div>
         <div><span class="tag">{{ simulated() ? 'Simulation' : 'Instant d’ouverture' }}</span> {{ clock.format(time(),'stamp') }}</div>
       </div>
+      <div class="row">
+        <button (click)="webgl.set(!webgl())" [attr.aria-pressed]="webgl()">Three.js</button>
+        @if(webgl()){
+          <button (click)="linear.set(false)" [attr.aria-pressed]="!linear()">Pédagogique</button>
+          <button (click)="linear.set(true)" [attr.aria-pressed]="linear()">Scientifique</button>
+        }
+        <input #when type="datetime-local" aria-label="Instant local du simulateur" [value]="clock.input(time())" (change)="seek(when.value)"/>
+        <button (click)="shift(-1)">− 1 jour</button><button (click)="shift(1)">+ 1 jour</button>
+        <small>{{ clock.place().timezone }} · 1900–2100</small>
+      </div>
+      @if(error()){<p class="error" role="status">{{ error() }}</p>}
+      @if(webgl()){
+        @defer (when webgl()) {
+          <app-three-scene [time]="time()" [orbits]="showOrbits()" [selected]="selected()" [linear]="linear()"
+            (selectBody)="selected.set($event)" (failed)="fallback()"/>
+        } @placeholder {<p>Initialisation de la scène 3D…</p>}
+        @error {<button (click)="fallback()">Module indisponible · utiliser la projection SVG</button>}
+      } @else {
       <section class="stage">
         <svg #scene viewBox="-480 -300 960 600" aria-label="Système solaire en perspective"
           (pointerdown)="grab($event,scene)" (pointermove)="move($event)" (pointerup)="release($event)" (pointercancel)="drag=null"
@@ -49,19 +75,20 @@ const home:Camera = { yaw:.25,pitch:.72,zoom:1,x:0,y:0 };
           <button (click)="reset()">Recentrer</button>
         </div>
       </section>
+      }
       <div class="panel stack">
         <div class="row between">
           <div class="row">
             <select #target aria-label="Astre" (change)="selected.set(target.value)">
               @for (p of names;track p) { <option [value]="p" [selected]="selected()===p">{{ p }}</option> }
             </select>
-            <button (click)="focus.set(selected());camera.set(home)">Suivre</button>
-            <button [attr.aria-pressed]="!!camera().eye" (click)="camera().eye ? reset() : fly(0,0,0)">Caméra libre</button>
+            @if(!webgl()){<button (click)="focus.set(selected());camera.set(home)">Suivre</button>
+            <button [attr.aria-pressed]="!!camera().eye" (click)="camera().eye ? reset() : fly(0,0,0)">Caméra libre</button>}
             <button (click)="showOrbits.set(!showOrbits())" [attr.aria-pressed]="showOrbits()">Orbites</button>
           </div>
           @if (body();as p) {<span>{{ p.parent ? 'Distance au centre de ' + p.parent + ' · ' + prefs.distance(p.distance) : 'Soleil · étoile centrale' }}</span>}
         </div>
-        @if (camera().eye) {
+        @if (!webgl() && camera().eye) {
           <div class="row">
             <button (click)="fly(0,0,1)">Avancer</button><button (click)="fly(0,0,-1)">Reculer</button>
             <button (click)="fly(-1,0,0)">Gauche</button><button (click)="fly(1,0,0)">Droite</button>
@@ -70,14 +97,26 @@ const home:Camera = { yaw:.25,pitch:.72,zoom:1,x:0,y:0 };
           </div>
         }
         <div class="row">
-          <button class="primary" (click)="toggle()">{{ playing() ? 'Pause' : 'Lecture' }}</button>
+          <button class="primary" (click)="timeline.toggle()">{{ playing() ? 'Pause' : 'Lecture' }}</button>
           <select #rate aria-label="Vitesse" (change)="speed.set(+rate.value)">
             @for (n of [-30,-1,1/24,1,7,30]; track n) { <option [value]="n" [selected]="speed()===n">{{ n===1/24 ? '1 heure/s' : n+' j/s' }}</option> }
           </select>
-          <button (click)="present()">Maintenant</button>
+          <button (click)="timeline.present()">Maintenant</button>
           <span class="hint">Glisser pour tourner · molette pour zoomer</span>
         </div>
-        <small>Positions calculées en 3D, distances solaires logarithmiques. Rayons et écarts des lunes amplifiés. Les courbes sont des trajectoires échantillonnées sur une révolution. Aucun alignement ne doit être déduit du dessin.</small>
+        @if(!webgl() || !linear()){<small>Positions calculées en 3D, distances solaires logarithmiques. Rayons et écarts des lunes amplifiés. Les courbes sont des trajectoires échantillonnées sur une révolution. Aucun alignement ne doit être déduit du dessin.</small>}
+      </div>
+      @if(body();as planet){<app-body-panel [body]="planet"/>}
+      <div class="panel"><h2>Chronologie des éclipses</h2>
+        <div class="row">
+          @for(e of eclipses.upcoming().slice(0,4);track e.peak){
+            <button (click)="timeline.seek(e.peak);selected.set('Lune');linear.set(true);webgl.set(true)">{{ e.title }} · {{ clock.format(e.peak,'stamp') }}</button>
+          }
+          <a routerLink="/eclipses">Voir les contacts et la carte →</a>
+        </div>
+        @if(activeEclipse();as event){
+          <app-eclipse-diagram [phenomenon]="event" [position]="time()" (changeTime)="timeline.seek($event)"/>
+        }
       </div>
     </main>`,
   styles:[`.stage{position:relative;border-radius:20px;border:1px solid #283b61;overflow:hidden;
@@ -92,24 +131,52 @@ export class PlanetariumComponent {
   readonly prefs = inject(PreferencesService);
   private readonly engine = inject(PlanetariumService);
   readonly home=home;
-  readonly time=signal(Date.now());
+  readonly timeline=inject(SimulationTimeController);
+  readonly time=this.timeline.time;
+  readonly eclipses=inject(EclipseCalculationsService);
+  readonly activeEclipse=computed(()=>this.eclipses.calendar().find(e=>e.start<=this.time()&&e.end>=this.time()));
+  readonly webgl=signal(true);
+  readonly linear=signal(false);
+  readonly error=signal('');
+  private readonly route=inject(ActivatedRoute);
   readonly names=this.engine.positions(this.time()).map(p=>p.name);
   readonly camera=signal(home);
-  readonly selected=signal('Terre');
+  readonly selected=signal(this.names.find(n=>n===this.route.snapshot.queryParamMap.get('astre'))??'Terre');
   readonly focus=signal('Soleil');
   readonly pan=signal(false);
   readonly showOrbits=signal(true);
-  readonly speed=signal(1);
-  readonly simulated=signal(false);
-  readonly playing=signal(false);
+  constructor(){
+    const voice=inject(VoiceService);
+    effect(()=>voice.body.set(this.selected()));
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+      const name=params.get('astre');
+      if(name && this.names.includes(name))this.selected.set(name);
+    });
+    voice.actions.pipe(takeUntilDestroyed()).subscribe(action=>{
+      if(action==='pause')this.timeline.stop();
+      if(action==='play'&&!this.playing())this.timeline.toggle();
+      if(!this.webgl()){
+        if(action==='reset')this.reset();
+        if(action==='zoom'||action==='out')this.zoom(action==='zoom'?1.25:.8);
+      }
+    });
+  }
+  readonly speed=this.timeline.speed;
+  readonly simulated=this.timeline.simulated;
+  readonly playing=this.timeline.playing;
   readonly frame=computed(()=>this.engine.scene(this.time(),this.camera(),this.focus()));
-  readonly body=computed(()=>this.frame().bodies.find(p=>p.name===this.selected()));
+  readonly body=computed(()=>(this.webgl()?this.engine.positions(this.time(),this.linear()):this.frame().bodies).find(p=>p.name===this.selected()));
   fly(x:number,y:number,z:number) {
     const camera=this.camera(), step=70/camera.zoom;
     this.pan.set(false);
     this.camera.set(this.engine.fly(camera,this.frame().origin,x*step,y*step,z*step));
   }
-  private animation=0;
+  fallback(){this.webgl.set(false);this.error.set('WebGL indisponible. Projection SVG activée.');}
+  seek(value:string){
+    try{if(!this.timeline.seek(this.clock.parse(value)))throw new Error();this.error.set('');}
+    catch{this.error.set('Date invalide, ambiguë ou hors limites.');}
+  }
+  shift(n:number){this.error.set(this.timeline.seek(this.time()+n*dayMs)?'':'Limite du simulateur atteinte.');}
   drag:{x:number;y:number;initial:Camera;body?:string;scale:number}|null=null;
   grab(e: PointerEvent, svg: Element) {
     const body = (e.target as Element).closest('[data-body]')?.getAttribute('data-body') ?? undefined;
@@ -134,23 +201,4 @@ export class PlanetariumComponent {
   }
   zoom(factor:number){this.camera.update(v=>({...v,zoom:Math.min(15,Math.max(.25,v.zoom*factor))}));}
   reset(){this.focus.set('Soleil');this.camera.set(home);this.pan.set(false);}
-  present(){this.stop();this.time.set(Date.now());this.simulated.set(false);}
-  toggle() {
-    if (this.playing()) { this.stop(); return; }
-    this.playing.set(true);
-    this.simulated.set(true);
-    let previous=performance.now();
-    const animate=(now:number)=>{
-      if (now-previous>40) {
-        const next=Math.round(this.time()+Math.min(now-previous,200)*this.speed()*dayMs/1000);
-        if (next<Date.UTC(1900,0) || next>=Date.UTC(2101,0)) {this.stop();return;}
-        this.time.set(next);
-        previous=now;
-      }
-      this.animation=requestAnimationFrame(animate);
-    };
-    this.animation=requestAnimationFrame(animate);
-  }
-  stop(){cancelAnimationFrame(this.animation);this.playing.set(false);}
-  ngOnDestroy(){this.stop();}
 }

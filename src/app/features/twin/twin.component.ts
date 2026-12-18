@@ -1,0 +1,66 @@
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TwinService } from './twin.service';
+import { OrbitalTrack, objects } from '../satellites/satellites.service';
+import { EarthMapComponent } from '../../shared/earth-map.component';
+import { FeedStatusComponent } from '../../shared/feed-status.component';
+import { hour } from '../../core/config';
+
+@Component({
+  imports:[RouterLink,EarthMapComponent,FeedStatusComponent],providers:[TwinService,OrbitalTrack],
+  template:`
+  <main class="module stack">
+    <div><p class="kicker">Terre et espace · {{ clock.place().city }}</p><h1>Cosmic Digital Twin</h1></div>
+    <div class="row">
+      <button (click)="step(-24)">− 24 h</button><button (click)="step(-1)">− 1 h</button>
+      <input #date type="datetime-local" aria-label="Date locale" [value]="clock.input(model.at())" (change)="set(date.value)"/>
+      <button (click)="step(1)">+ 1 h</button><button (click)="step(24)">+ 24 h</button>
+      <button [attr.aria-pressed]="model.cursor()===null" (click)="model.cursor.set(null);error.set('')">Maintenant</button>
+      <span class="tag">{{ model.cursor()===null?'Actualisé à la minute':model.at()>clock.now()?'Projection future':'Reconstitution' }} · {{ clock.place().timezone }}</span>
+    </div>
+    @if(error()){<p class="error">{{ error() }}</p>}
+    <app-earth-map [shade]="model.shade()" [points]="model.points()" [path]="model.path()"/>
+    <div class="row"><span class="warm">● Soleil</span><span style="color:#be9cff">● Lune</span>
+      <span class="ok">● Aurores possibles</span>
+      @for(o of objects;track o.id){<button [attr.aria-pressed]="o===model.track.object()" (click)="model.track.load(o)">{{ o.name }}</button>}
+    </div>
+    <div class="grid">
+      <article class="panel"><h2>Horizon local</h2>
+        <p>Soleil {{ model.sky().sun.altitude.toFixed(1) }}° · Lune {{ model.sky().moon.altitude.toFixed(1) }}°</p>
+        @for(e of model.events();track $index){<p><button (click)="model.cursor.set(e.time)">{{ clock.format(e.time) }}</button> {{ e.name }}</p>}
+        <small>Astronomy Engine · points sous-solaires et sous-lunaires, nuit géométrique, éphémérides calculées</small>
+      </article>
+      <article class="panel"><h2>Orbite · {{ model.track.object().name }}</h2>
+        <app-feed-status [status]="model.track.orbit.status()" (retry)="model.track.load(model.track.object())"/>
+        @if(model.pass();as p){
+          <b>{{ p.altitude.toFixed(1) }} km · {{ p.speed.toFixed(2) }} km/s</b><p>{{ p.coord[0].toFixed(2) }}°, {{ p.coord[1].toFixed(2) }}°</p>
+        } @else {<p>Position indisponible pour cet instant.</p>}
+        @if(model.track.orbit.data();as orbit){<small>{{ orbit.source }} · époque {{ clock.format(orbit.epoch,'stamp') }} · SGP4 ±7 jours, trace jusqu’à 100 min</small>}
+        <p><a routerLink="/satellites">Passages locaux →</a></p>
+      </article>
+      <article class="panel"><h2>NOAA · magnétosphère</h2>
+        @if(model.kp();as kp){<p>Kp {{ kp.value }} · {{ clock.format(kp.time,'stamp') }}</p>}
+        @else{<p>Aucun Kp publié pour cet intervalle.</p>}
+        <app-feed-status [status]="model.field.status()" (retry)="model.update()"/>
+        @if(model.field.data();as f){
+          <p>Prévision OVATION · {{ clock.format(f.instant,'stamp') }}</p>
+          <small>Observation {{ clock.format(f.observed,'stamp') }} · reçu {{ clock.format(model.field.fetched(),'stamp') }}</small>
+          <p>{{ model.showField()?'Grille échantillonnée, visibilité locale non garantie.':'Couche masquée hors de l’échéance ±15 min.' }}</p>
+          <button (click)="model.cursor.set(f.instant)">Voir l’échéance</button>
+        }
+      </article>
+    </div>
+  </main>`
+})
+export class TwinComponent {
+  readonly model=inject(TwinService);
+  readonly clock=this.model.time;
+  readonly objects=objects;
+  readonly error=signal('');
+  step(n:number){this.choose(this.model.at()+n*hour);}
+  set(input:string){try{this.choose(this.clock.parse(input));}catch{this.error.set('Heure locale invalide ou ambiguë.');}}
+  private choose(t:number){
+    if(t<Date.UTC(1900,0)||t>=Date.UTC(2101,0)){this.error.set('Choisissez un instant de 1900 à 2100.');return;}
+    this.model.cursor.set(t);this.error.set('');
+  }
+}

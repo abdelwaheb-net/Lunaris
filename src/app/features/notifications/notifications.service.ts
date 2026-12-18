@@ -7,6 +7,7 @@ import { alertTypes, AlertKind, SkyEvent } from '../../models/platform';
 import { Location } from '../../models/astronomy.models';
 import { getJson, record, Remote, save, stored } from '../../core/remote';
 import { config, minute } from '../../core/config';
+import { meteorCalendar, meteorSource } from '../../core/meteor-calendar';
 
 @Injectable({providedIn:'root'})
 export class NotificationService {
@@ -15,9 +16,23 @@ export class NotificationService {
   private readonly events=inject(AstronomicalEventsService);
   readonly weather=inject(SpaceWeatherService);
   readonly types=Object.keys(alertTypes) as AlertKind[];
+  private readonly pins=signal<{site:string;time:number;title:string}[]>([]);
+  private readonly site=computed(()=>JSON.stringify([this.time.place().latitude,this.time.place().longitude,this.time.place().elevation]));
+  pinned(time:number,title:string){
+    return this.pins().some(p=>p.site===this.site()&&p.time===time&&p.title===title);
+  }
+  togglePin(time:number,title:string){
+    const site=this.site(),selected=this.pinned(time,title);
+    const keep=this.pins().filter(p=>p.time>Date.now()&&!(p.site===site&&p.time===time&&p.title===title));
+    if(!selected)keep.push({site,time,title});
+    this.pins.set(keep);
+    save('event-reminders',keep);
+  }
   readonly satellite=signal<{place:Location; events:SkyEvent[]} | null>(null);
   readonly meteors=new Remote<SkyEvent[]>();
   readonly meteorConfigured=!!config.meteors;
+  readonly meteorSource=meteorSource;
+  readonly showerList=computed(()=>this.meteors.data()??meteorCalendar);
   private readonly watchWeather=computed(()=>this.prefs.value().alerts.space);
   private readonly watchMeteors=computed(()=>this.prefs.value().alerts.meteor);
   private readonly dismissed=signal<string[]>([]);
@@ -32,8 +47,12 @@ export class NotificationService {
     }));
     const schedule=this.satellite();
     const passes=schedule && schedule.place===this.time.place() ? schedule.events : [];
-    return [...this.events.upcoming(),...passes,...(this.meteors.data()??[]),...bulletins]
-      .filter(e=>enabled[e.type] && (e.type==='space'?e.time<=now && now-e.time<60*minute:e.time>now))
+    const pins=this.pins().filter(p=>p.site===this.site()&&p.time>now).map((p):SkyEvent=>({
+      time:p.time,title:p.title,type:'sky',link:'/evenements',detail:'Rappel personnel'
+    }));
+    return [...this.events.upcoming(),...passes,...this.showerList(),...bulletins]
+      .filter(e=>enabled[e.type] && !pins.some(p=>p.time===e.time&&p.title===e.title) && (e.type==='space'?e.time<=now && now-e.time<60*minute:e.time>now))
+      .concat(pins)
       .sort((a,b)=>a.time-b.time);
   });
   readonly due=computed(()=>this.agenda().filter(e=>e.time-this.time.now()<=this.prefs.value().lead*minute &&
@@ -44,6 +63,9 @@ export class NotificationService {
     return [site.latitude,site.longitude,e.title,e.time].join('/');
   }
   constructor(){
+    const saved=stored('event-reminders');
+    if(Array.isArray(saved))this.pins.set(saved.filter(p=>record(p)&&typeof p['site']==='string' &&
+      typeof p['time']==='number' && p['time']>Date.now() && typeof p['title']==='string'));
     const muted=stored('dismissed');
     if(Array.isArray(muted))this.dismissed.set(muted.filter(v=>typeof v==='string').slice(-100));
     effect(clear=>{

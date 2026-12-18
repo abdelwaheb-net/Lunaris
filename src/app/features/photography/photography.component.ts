@@ -1,15 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { PhotographyService } from './photography.service';
+import { ObservationPlanner } from '../../core/observation-planner.service';
+import { ImageAnalysisComponent } from './image-analysis.component';
+import { FramingComponent } from './framing.component';
 
 @Component({
   providers:[PhotographyService],
+  imports:[ImageAnalysisComponent,FramingComponent],
   template:`
     <main class="module stack">
       <div><p class="kicker">{{ time.place().city }} · Préparer la séance</p><h1>Photographie du ciel</h1></div>
       <div class="row">
         <button [attr.aria-pressed]="!photo.target()" (click)="photo.target.set(null)">Champ étoilé</button>
         @for (target of photo.conditions.targets();track target.id){
-          <button [attr.aria-pressed]="photo.target()===target.id" (click)="photo.target.set(target.id)">{{ target.name }}</button>
+          <button [attr.aria-pressed]="photo.target()===target.id" (click)="photo.target.set(target.id);planner.target.set(target.id)">{{ target.name }}</button>
         }
       </div>
       <div class="split">
@@ -50,9 +54,12 @@ import { PhotographyService } from './photography.service';
           }
         </article>
       </div>
+      @if(photo.target();as target){<app-framing [target]="target"/>}
+      <app-image-analysis/>
     </main>`
 })
 export class PhotographyComponent {
+  readonly planner=inject(ObservationPlanner);
   readonly photo=inject(PhotographyService);
   readonly prefs=this.photo.prefs;
   readonly time=this.photo.core.time;

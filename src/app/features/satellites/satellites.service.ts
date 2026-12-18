@@ -41,32 +41,64 @@ function inSunlight(p:{x:number;y:number;z:number},date:Date) {
 }
 
 @Injectable()
+export class OrbitalTrack {
+  readonly object=signal(objects[0]);
+  readonly orbit=new Remote<Orbit>();
+  at(time:number) {
+    const orbit=this.orbit.data();
+    if(!orbit || Math.abs(time-orbit.epoch)>7*dayMs)return null;
+    return fix(orbit.satellite,time);
+  }
+  trace(start:number) {
+    const path:Pair[]=[];
+    if(!this.at(start))return path;
+    for(let i=0;i<=100;i++){
+      const position=this.at(start+i*minute);
+      if(position)path.push(position.coord);
+    }
+    return path;
+  }
+  async load(object:typeof objects[number], manual?:string) {
+    this.object.set(object);
+
+    const key='tle.'+object.id;
+    await this.orbit.load(async signal=>{
+      if(manual) return parseTle(manual,object.id,'Saisie manuelle');
+      const cache=stored(key);
+      if(record(cache) && typeof cache['tle']==='string' && typeof cache['date']==='number' &&
+        Date.now()-cache['date']<2*hour) {
+        try { return parseTle(cache['tle'],object.id,'CelesTrak · cache'); }
+        catch { /* Renew a damaged or expired cache entry. */ }
+      }
+      const response=await fetch(config.elements+'?CATNR='+object.id+'&FORMAT=TLE',{signal});
+      if(!response.ok)throw new Error();
+      const tle=await response.text();
+      const orbit=parseTle(tle,object.id,'CelesTrak');
+      save(key,{date:Date.now(),tle});
+      return orbit;
+    });
+  }
+}
+
+@Injectable()
 export class SatellitesService {
   private readonly core=inject(EphemerisService);
   private readonly alerts=inject(NotificationService);
   readonly time=this.core.time;
-  readonly object=signal(objects[0]);
-  readonly orbit=new Remote<Orbit>();
+  private readonly track=new OrbitalTrack();
+  readonly object=this.track.object;
+  readonly orbit=this.track.orbit;
   readonly external=new Remote<Fix>();
   private readonly usable=computed(()=>{
     const orbit=this.orbit.data();
     return orbit && Math.abs(this.time.minute()-orbit.epoch)<=7*dayMs ? orbit : null;
   });
-  readonly current=computed(()=>{
-    const orbit=this.usable();
-    return orbit ? fix(orbit.satellite,this.time.now()) : null;
-  });
-  readonly path=computed(()=>{
-    const orbit=this.usable();
-    const start=this.time.minute();
-    if(!orbit)return [];
-    const path:Pair[]=[];
-    for(let i=0;i<=100 && start+i*minute<=orbit.epoch+7*dayMs;i++){
-      const position=fix(orbit.satellite,start+i*minute);
-      if(position)path.push(position.coord);
-    }
-    return path;
-  });
+  readonly current=computed(()=>this.track.at(this.time.now()));
+  readonly path=computed(()=>this.track.trace(this.time.minute()));
+  load(object:typeof objects[number],manual?:string){
+    this.external.clear();
+    return this.track.load(object,manual);
+  }
   private readonly period=computed(()=>Math.floor(this.time.minute()/(10*minute))*10*minute);
   readonly passes=computed(()=>{
     const orbit=this.usable();
@@ -105,26 +137,6 @@ export class SatellitesService {
           title:'Passage potentiel · '+object.name,time:p.start,type:'satellite',link:'/satellites'
         }))
       });
-    });
-  }
-  async load(object:typeof objects[number], manual?:string) {
-    this.object.set(object);
-    this.external.clear();
-    const key='tle.'+object.id;
-    await this.orbit.load(async signal=>{
-      if(manual) return parseTle(manual,object.id,'Saisie manuelle');
-      const cache=stored(key);
-      if(record(cache) && typeof cache['tle']==='string' && typeof cache['date']==='number' &&
-        Date.now()-cache['date']<2*hour) {
-        try { return parseTle(cache['tle'],object.id,'CelesTrak · cache'); }
-        catch { /* Renew a damaged or expired cache entry. */ }
-      }
-      const response=await fetch(config.elements+'?CATNR='+object.id+'&FORMAT=TLE',{signal});
-      if(!response.ok)throw new Error();
-      const tle=await response.text();
-      const orbit=parseTle(tle,object.id,'CelesTrak');
-      save(key,{date:Date.now(),tle});
-      return orbit;
     });
   }
   fetchIss(){

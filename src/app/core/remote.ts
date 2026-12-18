@@ -26,6 +26,7 @@ export class Remote<T> {
   clear() {
     this.request?.abort();
     this.request = undefined;
+    this.fetched.set(0);
     this.status.set('idle');
     this.data.set(null);
   }

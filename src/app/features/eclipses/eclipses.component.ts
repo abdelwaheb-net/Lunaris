@@ -2,10 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { EclipseCalculationsService, Eclipse } from '../../core/eclipse-calculations.service';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { EarthMapComponent } from '../../shared/earth-map.component';
+import { EclipseDiagramComponent } from './eclipse-diagram.component';
 import { EclipseViewService } from './eclipses.service';
 
 @Component({
-  providers:[EclipseViewService], imports:[EarthMapComponent],
+  providers:[EclipseViewService], imports:[EarthMapComponent,EclipseDiagramComponent],
   template:`
     <main class="module stack">
       <div><p class="kicker">{{ time.place().city }} · Heures locales</p><h1>Centre des éclipses</h1>
@@ -31,19 +32,7 @@ import { EclipseViewService } from './eclipses.service';
             <small>{{ event.visible?'Au moins une partie du phénomène se produit au-dessus de l’horizon théorique.':'Astre sous l’horizon pendant le phénomène.' }}
               Les durées incluent les phases sous l’horizon.</small>
           </article>
-          <article class="panel">
-            <h2>Simulation · {{ time.format(instant(),'hour') }}</h2>
-            @let shape=diagram();
-            <svg viewBox="-155 -115 310 230" class="chart" aria-label="Projection géométrique des disques">
-              @if (!event.solar) {<circle r="72" fill="#785d77" opacity=".4"/>}
-              <circle [attr.r]="shape.primary" [attr.fill]="event.solar?'#ffca62':'#6b3747'"/>
-              <circle [attr.cx]="shape.x" [attr.cy]="shape.y" [attr.r]="shape.r" [attr.fill]="event.solar?'#111935':'#e5edff'" [attr.opacity]="event.solar?1:.62" stroke="#8996b6"/>
-            </svg>
-            <input type="range" #cursor min="0" max="1000" [value]="progress()" aria-label="Progression de l’éclipse" (input)="progress.set(cursor.valueAsNumber)"/>
-            <div class="row between"><button (click)="progress.set(500)">Maximum</button>
-              <small>{{ shape.above?'Au-dessus de l’horizon':'Sous l’horizon local' }}</small></div>
-            <small>{{ event.solar?'La Lune devant le Soleil depuis le site.':'La Lune traverse la pénombre et l’ombre terrestres, vues du centre de la Terre.' }} Schéma approché.</small>
-          </article>
+          <app-eclipse-diagram [phenomenon]="event"/>
         </div>
         <h2>Visibilité au maximum · {{ time.format(event.peak,'stamp') }}</h2>
         <app-earth-map [points]="coverage()"/>
@@ -56,8 +45,7 @@ import { EclipseViewService } from './eclipses.service';
         }
       </div>
       <a href="https://science.nasa.gov/eclipses/safety/" target="_blank" rel="noopener">Sécurité de l’observation solaire · NASA ↗</a>
-    </main>`,
-  styles:['input{width:100%} .chart{max-height:215px;overflow:hidden!important}']
+    </main>`
 })
 export class EclipsesComponent {
   readonly time=inject(AstronomicalTimeService);
@@ -66,14 +54,8 @@ export class EclipsesComponent {
   private readonly view=inject(EclipseViewService);
   readonly filter=signal(0);
   readonly peak=signal<number|null>(null);
-  readonly progress=signal(500);
   readonly list=computed(()=>this.engine.upcoming().filter(e=>[true,e.solar,!e.solar,e.visible][this.filter()]));
   readonly selected=computed(()=>this.list().find(e=>e.peak===this.peak()) ?? this.list()[0]);
-  readonly instant=computed(()=>{
-    const e=this.selected(), q=this.progress()/500;
-    return Math.round(q<=1?e.start+q*(e.peak-e.start):e.peak+(q-1)*(e.end-e.peak));
-  });
-  readonly diagram=computed(()=>this.view.diagram(this.selected(),this.instant(),this.time.place()));
   readonly coverage=computed(()=>this.view.coverage(this.selected(),this.time.place()));
-  choose(event:Eclipse|null){this.peak.set(event?.peak ?? null);this.progress.set(500);}
+  choose(event:Eclipse|null){this.peak.set(event?.peak ?? null);}
 }

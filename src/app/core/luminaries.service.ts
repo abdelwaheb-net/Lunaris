@@ -41,7 +41,10 @@ export class SolarCalculationsService {
   at(t: number) { return direction(Body.Sun, t, this.core.site()); }
 
   subsolarPoint(date: Date) {
-    const vector = RotateVector(Rotation_EQJ_EQD(date), GeoVector(Body.Sun, date, true));
+    return this.subpoint(Body.Sun,date);
+  }
+  subpoint(body:Body,date:Date) {
+    const vector = RotateVector(Rotation_EQJ_EQD(date), GeoVector(body, date, true));
     const { ra, dec } = EquatorFromVector(vector);
     return { declination: dec, longitude: ((ra - SiderealTime(date)) * 15 + 540) % 360 - 180 };
   }

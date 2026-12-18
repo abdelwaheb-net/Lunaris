@@ -1,0 +1,14 @@
+import {createAssistantProxy} from './assistant-proxy.mjs';
+import {createScienceGateway} from './science-gateway.mjs';
+import {createRetriever} from './retrieval.mjs';
+
+export function createLunarisApi({authenticate,consumeQuota,documents=[],log}={}){
+  const assistant=createAssistantProxy({authenticate,consumeQuota,retrieve:createRetriever(documents)});
+  const science=createScienceGateway({log});
+  return async request=>{
+    const path=new URL(request.url).pathname;
+    if(path==='/api/assistant')return assistant(request);
+    if(path.startsWith('/api/science/'))return science(request);
+    return new Response(null,{status:404});
+  };
+}

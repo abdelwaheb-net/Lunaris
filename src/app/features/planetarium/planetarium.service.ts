@@ -18,35 +18,37 @@ export class PlanetariumService {
   private readonly rotation = Rotation_EQJ_ECL().rot;
   private readonly orbitCache = new Map<Body,Vec[]>();
   private epoch = 0;
+  private linearCache=false;
   // EQJ vectors in AU. Apply a common rotation, then compress only radial distance.
-  private space(p: Vec, satellite = false) {
+  private space(p: Vec, satellite = false, linear = false) {
     const r = this.rotation;
     const d = Math.hypot(p.x,p.y,p.z);
-    const scale = satellite ? 6200 : 105*Math.log1p(d)/d;
+    const scale = linear ? 11 : satellite ? 6200 : 105*Math.log1p(d)/d;
     const axis = (i:number) => (r[0][i]*p.x + r[1][i]*p.y + r[2][i]*p.z)*scale;
     return { x:axis(0),y:axis(1),z:axis(2),distance:d*KM_PER_AU };
   }
 
-  orbits(time: number) {
-    if (Math.abs(time-this.epoch) > dayMs * 365 || !this.orbitCache.size) {
+  orbits(time: number, linear=false) {
+    if (Math.abs(time-this.epoch) > dayMs * 365 || !this.orbitCache.size || linear!==this.linearCache) {
+      this.linearCache=linear;
       this.epoch = time;
       for (const p of worlds) {
         const period = PlanetOrbitalPeriod(p.id)*dayMs;
         this.orbitCache.set(p.id,Array.from({length:161},(_,i)=>
-          this.space(HelioVector(p.id,new Date(time+(i/160-.5)*period)))));
+          this.space(HelioVector(p.id,new Date(time+(i/160-.5)*period)),false,linear)));
       }
     }
     return [...this.orbitCache.values()];
   }
 
-  positions(time: number): World[] {
+  positions(time: number, linear=false): World[] {
     const date = new Date(time);
     const bodies: World[] = [{x:0,y:0,z:0,distance:0,name:'Soleil',parent:'',color:'#ffaf42',radius:22}];
     for (const p of worlds) {
-      const pos = this.space(HelioVector(p.id,date));
+      const pos = this.space(HelioVector(p.id,date),false,linear);
       bodies.push({ ...pos,name:p.name,parent:'Soleil',color:p.color,radius:size[p.id] });
       const add = (name:string, offset:Vec) => {
-        const delta = this.space(offset,true);
+        const delta = this.space(offset,true,linear);
         bodies.push({name, parent:p.name, radius:3, color:'#c9d7e9', distance:delta.distance,
           x:pos.x+delta.x, y:pos.y+delta.y, z:pos.z+delta.z});
       };

@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AssistantService } from './assistant.service';
+import { VoiceService } from '../voice/voice.service';
 
 @Component({
   imports:[RouterLink],
   template:`
     <main class="module stack">
-      <div><p class="kicker">Assistant astronomique</p><h1>Lunaris AI</h1>
-        <p>Réponses locales par thèmes et éphémérides · {{ ai.available ? 'Passerelle configurée' : 'Aucun modèle distant connecté' }}</p>
+      <div><p class="kicker">Assistant astronomique</p><h1>Lunaris Intelligence</h1>
+        <p>Calculs locaux et base documentaire · {{ ai.available ? 'Passerelle configurée' : 'Aucun modèle distant connecté' }}</p>
       </div>
       <form class="panel stack" (submit)="$event.preventDefault();ai.ask(input.value,remote());input.value=''">
         <label>Votre question<input #input maxlength="600" required placeholder="Quelles planètes puis-je observer ce soir ?"/></label>
@@ -17,7 +18,7 @@ import { AssistantService } from './assistant.service';
         }
         <div class="row">
           <button class="primary" [disabled]="ai.busy()">{{ ai.busy()?'En attente…':'Demander ↗' }}</button>
-          <button type="button" [disabled]="ai.busy()" (click)="ai.history.set([])">Effacer la conversation</button>
+          <button type="button" [disabled]="ai.busy()" (click)="ai.conversation.clear()">Effacer la conversation</button>
         </div>
       </form>
       <div class="row">@for (q of examples;track q) {<button [disabled]="ai.busy()" (click)="ai.ask(q,false)">{{ q }}</button>}</div>
@@ -26,6 +27,14 @@ import { AssistantService } from './assistant.service';
           <article class="panel">
             <p class="kicker">{{ turn.context }}</p><p>{{ turn.question }}</p><h2>{{ turn.answer.title }}</h2>
             @for (line of turn.answer.lines;track $index) {<p>{{ line }}</p>}
+            <div class="row">
+              @for (source of turn.answer.sources;track source.url) { <a class="tag" [href]="source.url" target="_blank" rel="noopener">{{ source.name }} ↗</a> }
+              <button (click)="exportText(ai.formatter.plain(turn))">Exporter en texte</button>
+              @if(voice.synthesis){
+                <button (click)="voice.speak(turn.answer.title+'. '+turn.answer.lines.join('. '))">Écouter</button>
+                <button (click)="voice.cancel()">Arrêter</button>
+              }
+            </div>
             @if (turn.answer.route;as url) {<a [routerLink]="url">Consulter les données →</a>}
           </article>
         }
@@ -35,7 +44,15 @@ import { AssistantService } from './assistant.service';
 })
 export class AssistantComponent {
   readonly ai=inject(AssistantService);
+  readonly voice=inject(VoiceService);
   readonly remote=signal(false);
-  readonly examples=['Quelles planètes ce soir ?','Prochaine éclipse visible ?','Pourquoi la Lune apparaît-elle rouge ?',
+  exportText(value:string) {
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+    a.download='Lunaris-observation.txt';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  readonly examples=['Mon rapport d’observation','Explique Jupiter','Quelles planètes ce soir ?','Prochaine éclipse visible ?','Pourquoi la Lune apparaît-elle rouge ?',
     'Quand photographier Jupiter ?','Phase lunaire actuelle ?'];
 }

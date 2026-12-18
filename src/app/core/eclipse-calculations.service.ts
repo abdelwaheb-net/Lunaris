@@ -30,7 +30,7 @@ export class EclipseCalculationsService {
   readonly upcoming = computed(() => this.calendar().filter(item => item.end > this.core.time.minute()));
   readonly nextVisible = computed(() => this.upcoming().find(item => item.visible));
 
-  private calculate(from: number, site: Observer) {
+  calculate(from: number, site: Observer, until=Infinity) {
     const results: Eclipse[] = [];
     const visibility = (body: Body, start: number, end: number) => {
       // SearchRiseSet includes the apparent upper limb. The center may still be below the horizon.
@@ -45,6 +45,7 @@ export class EclipseCalculationsService {
     for (let i = 0; i < 3; i++) {
       const event = SearchLocalSolarEclipse(new Date(cursor),site);
       const start = +event.partial_begin.time.date;
+      if(start>=until)break;
       const end = +event.partial_end.time.date;
       const phases = [{ name: 'Premier au dernier contact', start, end }];
       if (event.total_begin && event.total_end) phases.push({ name: 'Phase centrale',
@@ -57,6 +58,7 @@ export class EclipseCalculationsService {
     for (let i = 0; i < 6; i++) {
       const event = SearchLunarEclipse(new Date(cursor));
       const peak = +event.peak.date;
+      if(peak>=until)break;
       const phases = [
         { name: 'Pénombre', duration: event.sd_penum }, { name: 'Ombre', duration: event.sd_partial },
         { name: 'Totalité', duration: event.sd_total }

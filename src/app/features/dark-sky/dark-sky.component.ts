@@ -36,7 +36,7 @@ import { placeAt } from '../live-map/place-search';
         @if (sky.configured) {
           <button (click)="sky.measure()">Consulter les mesures</button>
           <app-feed-status [status]="sky.reading.status()" (retry)="sky.measure()"/>
-          @if (sky.reading.data();as r) { <p>{{ r.brightness }} mag/arcsec² · {{ r.source }} · {{ sky.time.format(r.timestamp,'stamp') }}</p> }
+          @if (sky.reading.data();as r) { <p>{{ r.value }} mag/arcsec² · {{ r.source }} · {{ sky.time.format(r.instant,'stamp') }}</p> }
         } @else {<p>Aucune mesure de luminance du ciel configurée. Classe de Bortle indisponible.</p>}
       </article>
     </div>

@@ -1,5 +1,10 @@
 export const config = {
-  title: 'Lunaris 2.0',
+  title: 'Lunaris 3.0',
+  launches: 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=12&format=json',
+  news: 'https://api.spaceflightnewsapi.net/v4/articles/?limit=12&ordering=-published_at',
+  exoplanets: 'https://exoplanetarchive.ipac.caltech.edu/TAP/sync',
+  // Optional same-origin gateway. Leave null to use public feeds directly.
+  gateway: null as string | null,
   noaa: 'https://services.swpc.noaa.gov',
   donki: 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/CME',
   weather: 'https://api.open-meteo.com/v1/forecast',
