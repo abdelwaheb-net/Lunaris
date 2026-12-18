@@ -54,3 +54,13 @@ header{z-index:45;box-shadow:0 12px 32px #06091733}
 @media(max-width:1040px){.map span{display:none}}
 @media(max-width:400px){header{gap:4px}header a{max-width:60px;white-space:normal;font-size:10px}.menu{padding:3px}}
 @media(max-width:350px){header{flex-wrap:wrap}}
+.signature{color:#b4d6fa;line-height:1.6;margin-bottom:14px}
+.lookup{display:flex;align-items:center;gap:7px;padding:11px 9px;background:linear-gradient(112deg,#193951,#302455);border:1px solid #72deff47;border-radius:11px;font-size:13px;width:100%;margin-bottom:8px}
+.lookup svg,.current svg{color:#88edff}
+.lookup kbd{margin-left:auto;border:1px solid #ffffff30;padding:3px;border-radius:4px;color:#cdd6ff;font-size:10px}
+.lookup-dialog{color:#efeaff;background:linear-gradient(142deg,#142649,#110e28);border:1px solid #94aeed66;box-shadow:0 32px 100px #010616b5;border-radius:22px;padding:0;width:min(590px,94vw);max-height:90dvh}
+.lookup-dialog::backdrop{background:#030819b8;backdrop-filter:blur(6px)}
+.lookup-dialog>p{padding:18px}
+nav .current{box-shadow:inset 3px 0 #76def4}
+nav[dir=rtl] .current{box-shadow:inset -3px 0 #76def4}
+@media(prefers-reduced-motion:reduce){nav a{transition:none}}

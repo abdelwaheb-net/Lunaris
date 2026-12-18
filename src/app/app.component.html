@@ -2,13 +2,16 @@
   @if (!immersive()) {
     @if (menu()) { <button class="scrim" (click)="menu.set(false)" aria-label="Fermer le menu"></button> }
     <aside>
-      <a class="logo" routerLink="/" (click)="menu.set(false)"><i></i>Lunaris<sup>4.0</sup></a>
-      <span class="signature">Beyond the Known Universe</span>
+      <a class="logo" routerLink="/" (click)="menu.set(false)"><i></i>Lunaris<sup>5.0</sup></a>
+      <span class="signature" lang="en">From Cosmic Intelligence<br>to Cosmic Discovery.</span>
+      <button class="lookup" (click)="lookup()" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Recherche globale<kbd>Ctrl K</kbd>
+      </button>
       <nav aria-label="Observatoire spatial" [attr.lang]="locale()" [attr.dir]="locale()==='ar-TN'?'rtl':'ltr'">
-        <input #search type="search" class="find" [value]="filter()" (input)="filter.set(search.value)" aria-label="Filtrer les modules" placeholder="Rechercher un module…">
+        <input #search type="search" class="find" [value]="filter()" (input)="filter.set(search.value)" aria-label="Filtrer les modules" placeholder="Filtrer les modules…">
         @for (item of routes(); track item.path) {
-          @if (!filter() && (item.path === '' || item.path === 'planetarium' || item.path === 'communaute')) {
-            <small>{{ labels().sections[item.path===''?0:item.path==='planetarium'?1:2] }}</small>
+          @if (!filter() && (item.path === '' || item.path === 'connaissances' || item.path === 'planetarium' || item.path === 'communaute')) {
+            <small>{{ labels().sections[item.path===''?0:item.path==='connaissances'?1:item.path==='planetarium'?2:3] }}</small>
           }
           <a [routerLink]="'/' + item.path" routerLinkActive="current" ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',matrixParams:'ignored',fragment:'ignored'}" (click)="menu.set(false)">
@@ -42,6 +45,14 @@
   @if (!immersive()) {
     <footer>Abdelwaheb AMMAR © Copyright 2026 · <a href="https://github.com/abdelwaheb-net" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
   }
+  <dialog #lookupDialog class="lookup-dialog" aria-label="Recherche globale" (close)="searchOpen.set(false)">
+    @if(searchOpen()){
+      @defer (when searchOpen()){
+        <app-lookup (dismiss)="lookupDialog.close()"/>
+      } @placeholder {<p>Ouverture de la recherche… <button (click)="lookupDialog.close()">Fermer</button></p>}
+      @error {<p>Recherche indisponible. <button (click)="lookupDialog.close()">Fermer</button></p>}
+    }
+  </dialog>
   <dialog #liveDialog class="live-dialog" aria-label="Carte astronomique en direct" (close)="liveMapOpen.set(false)">
     @if (liveMapOpen()) {
       @defer (when liveMapOpen()) {

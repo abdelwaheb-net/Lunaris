@@ -64,5 +64,14 @@ html { scroll-behavior:smooth; } body { margin:0; background:#090e23; font-famil
 .module .tag{box-shadow:inset 0 0 0 1px #8ca8ff24}
 .module .primary{background:linear-gradient(110deg,#2354be,#6444bf);box-shadow:0 8px 30px #3625af30}
 .module :where(input,textarea)::placeholder{color:#90a4c8}
+.module.stack>header .kicker{color:#9ee6f7}
+.module.stack :where(app-archive,app-integrations,app-measurement-plot){display:block;min-width:0}
+.module .panel :where(form,label,details,pre,canvas){min-width:0;max-width:100%}
+.module .panel :where(summary,small,code){overflow-wrap:anywhere}
+.module .panel summary:focus-visible{border-radius:5px}
+.module .panel textarea{resize:vertical;line-height:1.55}
+.module .panel input[type=file]{padding-inline:8px;overflow:hidden}
+.module .panel input::file-selector-button{border:0;background:#294577;color:#ddedff;padding:6px 10px;border-radius:7px;cursor:pointer}
+.module .panel:focus-within{border-color:#7499eb66}
 @media(prefers-reduced-motion:reduce){.module *{transition:none!important;animation:none!important}}
 @media(max-width:480px){.module input:not([type=checkbox]):not([type=range]),.module textarea{font-size:16px}}

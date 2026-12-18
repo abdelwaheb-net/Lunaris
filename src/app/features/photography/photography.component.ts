@@ -5,7 +5,6 @@ import { ImageAnalysisComponent } from './image-analysis.component';
 import { FramingComponent } from './framing.component';
 
 @Component({
-  providers:[PhotographyService],
   imports:[ImageAnalysisComponent,FramingComponent],
   template:`
     <main class="module stack">

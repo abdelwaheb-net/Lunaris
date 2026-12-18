@@ -4,7 +4,7 @@ import { ResearchState } from '../../core/research-state';
 import { Programs } from './programs';
 
 @Component({
-  selector:'app-programs',imports:[RouterLink],providers:[Programs],
+  selector:'app-programs',imports:[RouterLink],
   template:`
     <div class="split">
       <article class="panel stack">

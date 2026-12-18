@@ -57,10 +57,10 @@ export class TimeSeriesAnalyzer {
   }
 }
 export class AnomalyDetectionService {
-  rank(points:Sample[],mid:number,mad:number){
+  rank(points:Sample[],mid:number,mad:number,threshold=3.5){
     if(!mad)return [];
     return points.map(p=>({...p,z:.6745*(p.value-mid)/mad,delta:p.value-mid}))
-      .filter(p=>Math.abs(p.z)>3.5).sort((a,b)=>Math.abs(b.z)-Math.abs(a.z));
+      .filter(p=>Math.abs(p.z)>threshold).sort((a,b)=>Math.abs(b.z)-Math.abs(a.z));
   }
 }
 export class ResearchHypothesisManager {

@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { LookupComponent } from './features/lookup/lookup.component';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { navigation as destinations } from './core/navigation';
@@ -13,10 +14,21 @@ import { NotificationService } from './features/notifications/notifications.serv
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, LocationPickerComponent, LiveMapComponent, VoiceComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, LocationPickerComponent, LiveMapComponent, VoiceComponent, LookupComponent],
+  host: {'(window:keydown.control.k)':'lookup($event)','(window:keydown.meta.k)':'lookup($event)'},
   templateUrl: './app.component.html', styleUrl: './shell.css'
 })
 export class AppComponent {
+  private readonly dialog=viewChild.required<ElementRef<HTMLDialogElement>>('lookupDialog');
+  readonly searchOpen=signal(false);
+  lookup(event?:Event){
+    if(this.liveMapOpen()||this.immersive())return;
+    event?.preventDefault();
+    if(this.searchOpen())return;
+    this.menu.set(false);
+    this.searchOpen.set(true);
+    this.dialog().nativeElement.showModal();
+  }
   readonly filter=signal('');
   readonly routes=computed(()=>{
     const query=normalize(this.filter());

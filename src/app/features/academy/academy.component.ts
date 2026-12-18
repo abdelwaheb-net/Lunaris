@@ -9,12 +9,22 @@ import { AcademyService, lessons } from './academy.service';
     <main class="module stack">
       @let lesson = course.lesson();
       <div class="row between">
-        <div><p class="kicker">Apprendre par l’expérience</p><h1>Astronomy Academy</h1></div>
+        <div><p class="kicker">Apprendre par l’expérience</p><h1>Lunaris Academy 2.0</h1></div>
         <label>{{ course.completed().length }} / {{ lessons.length }} leçons validées
           <progress [max]="lessons.length" [value]="course.completed().length"></progress>
         </label>
       </div>
       @if (!course.saved()) {<p role="status">Stockage indisponible. La progression restera temporaire.</p>}
+      <section class="panel stack">
+        <div class="row"><b>Mon parcours</b>
+          @for(group of course.levels;track group.level){
+            <button [attr.aria-pressed]="course.level()===group.level" (click)="course.learn(group.level)">{{ group.level }}</button>
+          }
+        </div>
+        @if(course.recommendation();as rec){
+          <button (click)="course.select(rec)">Prochaine leçon conseillée · {{ rec.title }} →</button>
+        } @else {<p>Toutes les leçons sont validées.</p>}
+      </section>
       <div class="curriculum">
         <aside class="panel">
           @for (part of course.levels;track part.level) {
@@ -30,6 +40,14 @@ import { AcademyService, lessons } from './academy.service';
           <div><span class="tag">{{ lesson.level }}</span><h2>{{ lesson.title }}</h2><p>{{ lesson.explanation }}</p></div>
           <div class="lab">
             @switch (lesson.topic) {
+              @case ('transit') {
+                <svg viewBox="0 0 420 180" role="img" aria-label="Disque stellaire uniforme partiellement masqué">
+                  <circle cx="110" cy="90" r="76" fill="#ffcf84"/><circle cx="110" cy="90" [attr.r]="ratio()*0.76" fill="#131a35"/>
+                  <text x="224" y="75">Perte de flux</text>
+                  <text x="224" y="111" style="font-size:26px;fill:#78e5ed">{{ (ratio()*ratio()/100).toFixed(2) }} %</text>
+                </svg>
+                <label>Rayon relatif · {{ ratio() }} %<input #ratioInput type="range" min="1" max="35" [value]="ratio()" (input)="ratio.set(+ratioInput.value)"></label>
+              }
               @case ('phase') {
                 <div class="phase">
                   <svg viewBox="0 0 320 212" role="img" aria-label="Vue de dessus de l’orbite lunaire">
@@ -97,7 +115,14 @@ import { AcademyService, lessons } from './academy.service';
           </div>
         </article>
       </div>
-      <details class="panel"><summary>Glossaire astronomique</summary>
+      <article class="panel stack"><h2>Défis personnels · {{ course.achieved().length }} / {{ course.challenges.length }}</h2>
+        @for(c of course.challenges;track c){<label class="row">
+          <input type="checkbox" [checked]="course.achieved().includes(c)" (change)="course.challenge(c)">{{ c }}</label>}
+        <div class="row"><a routerLink="/communaute">Carnet →</a><a routerLink="/projets">Projets →</a></div>
+      </article>
+      <details class="panel"><summary>Bibliothèque et glossaire astronomique</summary>
+        <div class="row"><a routerLink="/connaissances">Graphe →</a><a routerLink="/chronologie">Frise cosmique →</a>
+          <a href="https://science.nasa.gov/citizen-science/exoplanet-watch/exoplanet-watch-glossary/" target="_blank" rel="noopener">NASA · Exoplanet Watch ↗</a></div>
         @for (word of glossary;track word[0]) {<p class="rule"><strong>{{ word[0] }}</strong> · {{ word[1] }}</p>}
       </details>
     </main>`,
@@ -117,6 +142,7 @@ export class AcademyComponent {
   readonly lessons = lessons;
   readonly next = computed(() => lessons[lessons.indexOf(this.course.lesson()) + 1]);
   readonly angle = signal(90);
+  readonly ratio=signal(10);
   readonly light = computed(() => (1-Math.cos(this.angle()*Math.PI/180))/2);
   readonly moon = computed(() => {
     const a = this.angle()*Math.PI/180;
@@ -129,6 +155,8 @@ export class AcademyComponent {
   readonly years = signal(1);
   readonly period = computed(() => this.radius()**1.5);
   readonly glossary = [
+    ['Transit','Passage d’un corps devant un autre depuis le point de vue de l’observateur.'],
+    ['MAD','Médiane des écarts absolus à la médiane, utilisée pour décrire la dispersion.'],
     ['Azimut','Angle horizontal mesuré depuis le nord vers l’est.'],
     ['Demi-grand axe','Moitié de la plus grande largeur d’une ellipse.'],
     ['Écliptique','Grand cercle tracé par le mouvement annuel apparent du Soleil dans le ciel.'],

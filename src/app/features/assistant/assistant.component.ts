@@ -8,7 +8,8 @@ import { VoiceService } from '../voice/voice.service';
   template:`
     <main class="module stack">
       <div><p class="kicker">Assistant astronomique</p><h1>Universal Intelligence</h1>
-        <p>9 agents locaux · Sélection par mots-clés et calculs scientifiques · {{ ai.available ? 'Passerelle configurée' : 'Aucun modèle distant connecté' }}</p>
+        <p>12 agents locaux · Sélection par mots-clés et calculs scientifiques · {{ ai.available ? 'Passerelle configurée' : 'Aucun modèle distant connecté' }}</p>
+        <a class="btn" routerLink="/recherche">Planifier une recherche et confronter les sources →</a>
       </div>
       <form class="panel stack" (submit)="$event.preventDefault();ai.ask(input.value,remote());input.value=''">
         <label>Votre question<input #input maxlength="600" required placeholder="Quelles planètes puis-je observer ce soir ?"/></label>

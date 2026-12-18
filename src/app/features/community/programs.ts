@@ -19,7 +19,7 @@ function validGoal(v:unknown):v is Goal{
   return record(v)&&['target','objective','gear','city','zone'].every(k=>typeof v[k]==='string')
     &&typeof v['done']==='boolean'&&typeof v['at']==='number'&&Number.isFinite(new Date(v['at']).getTime());
 }
-@Injectable()
+@Injectable({providedIn:'root'})
 export class Programs{
   readonly planner=inject(ObservationPlanner);
   readonly instruments=signal(this.loadGear());

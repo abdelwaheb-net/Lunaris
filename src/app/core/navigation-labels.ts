@@ -9,11 +9,18 @@ interface NavigationLabels {
 
 export const navigationLabels: Record<Preferences['locale'], NavigationLabels> = {
   'fr-FR': {
-    sections: ['Recherche','Observation','Mon espace'], map:'Carte en direct', globe:'Terre 3D',
+    sections: ['Plateforme','Catalogues et calculs','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
-      '':'Centre de contrôle', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
+      'recherche':'Centre de recherche',
+      'reseau':'Observatoires',
+      'donnees':'Labo de données',
+      'imagerie':'Imagerie',
+      'signaux':'Analyse des signaux',
+      'projets':'Mes projets',
+      'pilotage':'Suivi des missions',
+      '':'Tableau de bord', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
       planetarium:'Planétarium', assistant:'Intelligence universelle', meteo:'Météo spatiale', satellites:'Satellites',
-      jumeau:'Jumeau Terre-espace', missions:'Missions', exoplanetes:'Labo exoplanètes',
+      jumeau:'Jumeau cosmique', missions:'Missions', exoplanetes:'Labo exoplanètes',
       evenements:'Événements', conditions:'Planifier la nuit', communaute:'Mon observatoire',
       'connaissances':'Graphe cosmique',
       'espace-profond':'Ciel profond',
@@ -23,16 +30,23 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
       'defense':'Défense planétaire',
       'participer':'Science participative',
       eclipses:'Éclipses', photo:'Photographie', sites:'Ciel noir', academie:'Académie',
-      alertes:'Notifications', reglages:'Préférences'
+      alertes:'Notifications', reglages:'Réglages et intégrations'
     }
   },
   'en-GB': {
-    sections: ['Research','Observe','My space'], map:'Live map', globe:'3D Earth',
+    sections: ['Platform','Catalogues and models','Observe','Community'], map:'Live map', globe:'3D Earth',
     destinations: {} // English route titles are the fallback.
   },
   'ar-TN': {
-    sections: ['استكشف','راقب','مساحتي'], map:'الخريطة المباشرة', globe:'الأرض ثلاثية الأبعاد',
+    sections: ['المنصة','الفهارس والحسابات','الرصد','المجتمع'], map:'الخريطة المباشرة', globe:'الأرض ثلاثية الأبعاد',
     destinations: {
+      'recherche':'مركز البحث',
+      'reseau':'شبكة المراصد',
+      'donnees':'مختبر البيانات',
+      'imagerie':'معالجة الصور',
+      'signaux':'تحليل الإشارات',
+      'projets':'مشاريع البحث',
+      'pilotage':'متابعة المهام',
       '':'لوحة التحكم', ciel:'مرصد السماء', lune:'القمر', systeme:'النظام الشمسي',
       jumeau:'التوأم الرقمي', missions:'المهمات', exoplanetes:'الكواكب الخارجية',
       evenements:'الأحداث', conditions:'تخطيط الرصد', communaute:'مرصدي',

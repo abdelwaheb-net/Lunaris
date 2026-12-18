@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { UniverseHistoryEngine } from './history';
 
 @Component({
-  imports:[RouterLink],providers:[UniverseHistoryEngine],
+  imports:[RouterLink],
   template:`
     <main class="module stack">
       <header><p class="kicker">Du plasma primordial au futur solaire</p><h1>Universe Timeline</h1></header>

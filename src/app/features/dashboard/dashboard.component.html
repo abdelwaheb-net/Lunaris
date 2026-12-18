@@ -1,11 +1,11 @@
 <section class="module stack overview" [class.daylight]="sunAltitudeDeg()>=0">
   <div class="row between">
     <div>
-      <p class="kicker">Command Center · The Universe Intelligence Platform</p>
+      <p class="kicker">Cosmic Dashboard · Autonomous Cosmic Research Platform</p>
       <h1>{{ selected().city }} <span>{{ selected().country }}</span></h1>
       <p>{{ dateLabel() }} · {{ localSkyTime() }} · {{ selected().timezone }}</p>
     </div>
-    <div class="row"><a routerLink="/ciel" class="btn">Explorer le ciel ↗</a><a routerLink="/conditions" class="btn primary">Planifier la nuit ↗</a></div>
+    <div class="row"><a routerLink="/recherche" class="btn primary">Nouvelle recherche ↗</a><a routerLink="/ciel" class="btn">Explorer le ciel ↗</a><a routerLink="/conditions" class="btn">Planifier la nuit ↗</a></div>
   </div>
   <div class="split">
     <article class="panel lunar-feature">

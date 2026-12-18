@@ -5,12 +5,15 @@ import { OrbitalTrack, objects } from '../satellites/satellites.service';
 import { EarthMapComponent } from '../../shared/earth-map.component';
 import { FeedStatusComponent } from '../../shared/feed-status.component';
 import { hour } from '../../core/config';
+import { ScalesComponent } from './scales.component';
 
 @Component({
-  imports:[RouterLink,EarthMapComponent,FeedStatusComponent],providers:[TwinService,OrbitalTrack],
+  imports:[RouterLink,EarthMapComponent,FeedStatusComponent,ScalesComponent],providers:[TwinService,OrbitalTrack],
   template:`
   <main class="module stack">
-    <div><p class="kicker">Terre et espace · {{ clock.place().city }}</p><h1>Cosmic Digital Twin</h1></div>
+    <div><p class="kicker">Terre et espace · {{ clock.place().city }}</p><h1>Cosmic Digital Twin 2.0</h1></div>
+    <div class="row"><button [attr.aria-pressed]="!cosmos()" (click)="cosmos.set(false)">Terre et satellites</button>
+      <button [attr.aria-pressed]="cosmos()" (click)="cosmos.set(true)">Explorer en 3D</button></div>
     <div class="row">
       <button (click)="step(-24)">− 24 h</button><button (click)="step(-1)">− 1 h</button>
       <input #date type="datetime-local" aria-label="Date locale" [value]="clock.input(model.at())" (change)="set(date.value)"/>
@@ -19,6 +22,11 @@ import { hour } from '../../core/config';
       <span class="tag">{{ model.cursor()===null?'Actualisé à la minute':model.at()>clock.now()?'Projection future':'Reconstitution' }} · {{ clock.place().timezone }}</span>
     </div>
     @if(error()){<p class="error">{{ error() }}</p>}
+    @if(cosmos()){
+      @defer (when cosmos()){<app-scales [at]="model.at()"/>}
+      @placeholder {<p>Chargement de la scène…</p>}
+      @error {<p>Scène 3D indisponible. <a routerLink="/espace-profond">Consulter l’atlas →</a></p>}
+    } @else {
     <app-earth-map [shade]="model.shade()" [points]="model.points()" [path]="model.path()"/>
     <div class="row"><span class="warm">● Soleil</span><span style="color:#be9cff">● Lune</span>
       <span class="ok">● Aurores possibles</span>
@@ -50,9 +58,11 @@ import { hour } from '../../core/config';
         }
       </article>
     </div>
+    }
   </main>`
 })
 export class TwinComponent {
+  readonly cosmos=signal(false);
   readonly model=inject(TwinService);
   readonly clock=this.model.time;
   readonly objects=objects;

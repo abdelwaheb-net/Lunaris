@@ -2,9 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { SpaceWeatherService } from '../space-weather/space-weather.service';
 import { DiscoveryEngine, DiscoveryReportGenerator, Report } from './analysis';
 import { SeriesComponent } from './series.component';
+import { ArchiveComponent } from '../../shared/archive.component';
+import { DocumentInput } from '../../core/workspace';
 
 @Component({
-  imports:[SeriesComponent],
+  imports:[SeriesComponent,ArchiveComponent],
   template:`
     <main class="module stack">
       <header><p class="kicker">Analyse exploratoire · traitement dans cet onglet</p><h1>Scientific Discovery</h1></header>
@@ -48,6 +50,7 @@ import { SeriesComponent } from './series.component';
           @for(h of r.suggestions;track h){<p class="warm">Piste · {{ h }}</p>}
           <label>Hypothèse de travail<textarea [value]="hypothesis()" #note (input)="hypothesis.set(note.value)" maxlength="2000"></textarea></label>
           <button class="primary" (click)="reports.download(r,reference(),hypothesis())">Exporter le rapport et les entrées JSON</button>
+          <app-archive [capture]="capture"/>
           <small>Le rapport, la référence et la note restent en mémoire jusqu’au rechargement de l’application. Le résumé est accessible à l’assistant local.</small>
           <button [disabled]="busy()" (click)="reports.clear();problem.set('')">Effacer l’analyse et la référence</button>
         </article>
@@ -63,6 +66,12 @@ export class DiscoveryComponent{
   readonly problem=signal('');
   readonly busy=signal(false);
   readonly hypothesis=this.reports.hypothesis;
+  readonly capture=():DocumentInput=>{
+    const r=this.result()!;
+    return {title:r.input.source,kind:'Analyse',summary:r.findings.join(' '),method:r.trace.method,limits:r.trace.uncertainty,
+      citations:[{name:'NIST · Z modifié',url:'https://itl.nist.gov/div898/handbook/eda/section3/eda35h.htm'}],
+      data:{report:r,reference:this.reference(),hypothesis:this.hypothesis()}};
+  };
   constructor(){this.weather.refreshKp();}
   stamp(t:number){return new Date(t).toISOString();}
   private commit(report:Report){

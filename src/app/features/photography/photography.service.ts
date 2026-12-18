@@ -5,7 +5,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { EphemerisService, LunarCalculationsService } from '../../core/luminaries.service';
 import { minute } from '../../core/config';
 
-@Injectable()
+@Injectable({providedIn:'root'})
 export class PhotographyService {
   readonly core=inject(EphemerisService);
   readonly lunar=inject(LunarCalculationsService);

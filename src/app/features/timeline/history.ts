@@ -37,7 +37,7 @@ const eras:Era[]=[
     text:'À mesure que le combustible du cœur s’épuise, le Soleil évoluera vers une géante rouge. Il laissera finalement une naine blanche.',
     limit:'La trajectoire future de la Terre durant cette expansion est incertaine.'}
 ];
-@Injectable()
+@Injectable({providedIn:'root'})
 export class UniverseHistoryEngine{
   readonly eras=eras;
   readonly index=signal(0);

@@ -6,13 +6,14 @@ import { PreferencesService } from '../../core/preferences.service';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { SolarCalculationsService } from '../../core/luminaries.service';
 import { prayerMethods } from '../../models/platform';
+import { IntegrationsComponent } from './integrations.component';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IntegrationsComponent],
   template: `
     <main class="module stack">
       <div><p class="kicker">Mon espace · {{ time.format(time.now(),'date') }}</p>
-        <h1>Préférences</h1>
+        <h1>Réglages et intégrations</h1>
         <p role="status">{{ prefs.persisted() ? 'Réglages enregistrés sur cet appareil.' : 'Stockage indisponible. Réglages temporaires.' }}</p>
       </div>
       @let p = prefs.value();
@@ -108,6 +109,7 @@ import { prayerMethods } from '../../models/platform';
         </div>
         <small>* Horaire ajusté avec la durée de la nuit. Un tiret indique qu’aucun horaire n’a pu être établi. Aucun décalage de calendrier local n’est appliqué.</small>
       </section>
+      <app-integrations/>
     </main>`,
   styles: [`.fields {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
     label,input,select {min-width:0;width:100%} section {align-content:start}`]

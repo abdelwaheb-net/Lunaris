@@ -1,6 +1,16 @@
 export const navigation = [
-  {path:'',title:'Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'',title:'Cosmic Dashboard',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
   {path:'assistant',title:'Universal Intelligence',icon:'M10 3l2.5 7L20 12l-7.5 2L10 21l-2-7-6-2 6-2zM19 2v5m-2.5-2.5h5'},
+  {path:'recherche',title:'Research Center',icon:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M7 10h6m-3-3v6'},
+  {path:'reseau',title:'Observatory Network',icon:'M2 17h20M4 17v-4a8 8 0 0 1 16 0v4M6 17v4h12v-4M12 5v8l6-6M3 13h18'},
+  {path:'donnees',title:'AstroData Laboratory',icon:'M9 3h6M10 3v7L4 20h16L14 10V3M8 14h8'},
+  {path:'jumeau',title:'Cosmic Digital Twin',icon:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18'},
+  {path:'imagerie',title:'AstroImage Intelligence',icon:'M3 3h18v18H3zM3 17l6-7 5 6 3-3 4 4M16 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2'},
+  {path:'signaux',title:'Cosmic Signal Intelligence',icon:'M2 12h3m2-5v10m4-14v18m4-15v12m4-9v6m2-3h1'},
+  {path:'projets',title:'Research Workspace',icon:'M3 6h7l2 2h9v13H3zM3 6V3h6l2 3M8 13h8m-8 4h5'},
+  {path:'academie',title:'Lunaris Academy',icon:'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14'},
+  {path:'pilotage',title:'Mission Control',icon:'M3 20h18M5 17V9h14v8M9 9V5h6v4M12 5V2M9 13h6'},
+  {path:'reglages',title:'Settings & Integrations',icon:'M3 7h4m5 0h9M3 17h10m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'},
   {path:'connaissances',title:'Cosmic Knowledge',icon:'M7 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0M12 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M7 6l10 3m1 2-7 6M6 7l3 10'},
   {path:'espace-profond',title:'Deep Space',icon:'M12 12c-4 3-6-3-2-5 5-3 12 1 9 8S3 25 2 13M22 11C22 3 13 0 6 4'},
   {path:'exoplanetes',title:'Exoplanet Lab',icon:'M6 10a6 6 0 1 1 12 4 6 6 0 1 1-12-4M4 11c-5 5-2 9 7 5s15-10 8-10M4 3v4M2 5h4'},
@@ -11,7 +21,6 @@ export const navigation = [
   {path:'planetarium',title:'Planetarium',icon:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'},
   {path:'ciel',title:'Sky Observatory',icon:'M2 17a10 10 0 0 1 20 0M2 18h20M12 5v5m-2-2h4M6 12l2 2m10-2-2 2'},
   {path:'meteo',title:'Space Weather',icon:'M1 13h5l3-9 5 16 3-10 2 3h4'},
-  {path:'jumeau',title:'Cosmic Digital Twin',icon:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18'},
   {path:'lune',title:'Moon',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'},
   {path:'systeme',title:'Solar System',icon:'M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M3 18C-3 10 20 0 21 6S4 24 3 18Z'},
   {path:'satellites',title:'Satellites',icon:'M8 12l5-5 5 5-5 5zM3 6l4-4 4 4-4 4zM14 18l4-4 4 4-4 4zM9 15l-5 5m0-7a7 7 0 0 1 7 7'},
@@ -23,7 +32,5 @@ export const navigation = [
   {path:'sites',title:'Dark Sky',icon:'M2 20l8-13 5 8 3-5 5 10zM18 2v5m-2.5-2.5h5'},
   {path:'communaute',title:'Personal Observatory',icon:'M4 20v-2a6 6 0 0 1 12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 5a3 3 0 0 1 0 6m2 3q3 1 3 6'},
   {path:'participer',title:'Citizen Science',icon:'M4 20 17 7m-5-3 3-3 8 8-3 3zM6 12a5 5 0 0 0 7 7M5 19l4 3'},
-  {path:'academie',title:'Academy',icon:'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14'},
   {path:'alertes',title:'Notifications',icon:'M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3zM10 21h4'},
-  {path:'reglages',title:'Settings',icon:'M3 7h4m5 0h9M3 17h10m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'}
 ] as const;

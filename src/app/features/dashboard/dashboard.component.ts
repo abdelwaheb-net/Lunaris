@@ -19,7 +19,7 @@ import { ResearchOverviewComponent } from './research-overview.component';
   styleUrls: ['../../app.component.css','./dashboard.component.css']
 })
 export class DashboardComponent {
-  readonly shortcuts=destinations.filter(item=>['planetarium','assistant','espace-profond','connaissances','decouverte','conception'].includes(item.path));
+  readonly shortcuts=destinations.filter(item=>['recherche','projets','donnees','jumeau','reseau','pilotage'].includes(item.path));
   private readonly astronomy = inject(AstronomyService);
   readonly core = inject(EphemerisService);
   readonly time = this.core.time;

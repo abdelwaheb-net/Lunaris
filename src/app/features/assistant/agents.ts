@@ -75,7 +75,28 @@ export class AiAgentRegistry {
         sources:[{name:'NASA',url:'https://science.nasa.gov/mission/'+mission.path+'/'}]}:
         {title:'Missions documentées',lines:missions.map(m=>m.name),route:'/missions'};
     }},
-    {name:'Discovery',match:/anomalie|serie temporelle|mon analyse|courbe de lumiere/,run:()=>{
+    {name:'Cosmology',match:/cosmolog|big bang|inflation|premieres etoiles|reionisation|fond diffus|univers primordial/,run:async t=>{
+      const {UniverseHistoryEngine}=await import('../timeline/history');
+      const eras=this.injector.get(UniverseHistoryEngine).eras;
+      const era=eras[/fond diffus/.test(t)?2:/premieres etoiles/.test(t)?3:/reionisation/.test(t)?4:0];
+      return {title:era.title,route:'/chronologie',lines:[era.basis+' · '+era.when,era.text,era.limit],sources:[era.source]};
+    }},
+    {name:'Astrophotography',match:/astrophoto|photograph|temps de pose|focale/,run:async ()=>{
+      const {PhotographyService}=await import('../photography/photography.service');
+      const photography=this.injector.get(PhotographyService),prefs=photography.prefs.value();
+      return {title:'Préparer une prise de vue',route:'/photo',sources:[sources.engine],lines:[
+        'Règle indicative des 500 · '+photography.exposure().toFixed(2)+' s pour '+prefs.focal+' mm et un facteur de '+prefs.crop+'.',
+        'Sans suivi, à ajuster selon la taille des pixels et la déclinaison. Nuit astronomique sans Lune au-dessus de l’horizon, météo exclue.',
+        ...photography.darkWindows().map(w=>this.context.time.format(w.start,'stamp')+' → '+this.context.time.format(w.end,'stamp'))]};
+    }},
+    {name:'Observatory',match:/observatoire|instrument|telescope|campagne/,run:async ()=>{
+      const {NetworkStore}=await import('../network/network');
+      const net=this.injector.get(NetworkStore);
+      return {title:'Observatoire local',route:'/reseau',lines:[
+        this.context.location.label(),net.instruments().length+' profils instrumentaux · '+net.campaigns().length+' campagnes locales.',
+        'Inventaire déclaré sur cet appareil. Aucun pilotage physique.']};
+    }},
+    {name:'Scientific Data',match:/anomalie|serie temporelle|mon analyse|courbe de lumiere|signal astronomique/,run:()=>{
       const a=this.research.lastAnalysis();
       return {title:'Analyse exploratoire',route:'/decouverte',sources:[{name:'NIST · Z modifié',url:'https://itl.nist.gov/div898/handbook/eda/section3/eda35h.htm'}],lines:a?[a.source,new Date(a.created).toISOString(),a.method,...a.findings,a.uncertainty]:
         ['Aucune analyse dans cette session. Importez une courbe de lumière ou sélectionnez Kp dans le laboratoire.']};
@@ -93,12 +114,9 @@ export class ToolExecutionManager {
   private readonly registry=inject(AiAgentRegistry);
   private readonly local=inject(AstronomicalToolRegistry);
   private readonly formatter=inject(ResponseFormatter);
-  async execute(question:string):Promise<Answer|null>{
+  async runAgents(question:string):Promise<Answer[]>{
     const text=normalize(question);
-    if(/rapport|bilan|resume de la nuit/.test(text)&&!/anomalie|mon analyse/.test(text))
-      return this.local.execute(text);
     const agents=this.registry.select(text);
-    if(!agents.length)return this.local.execute(text);
     const parts:Answer[]=[];
     for(const agent of agents){
       try{
@@ -106,6 +124,17 @@ export class ToolExecutionManager {
         if(result&&!parts.some(other=>other.title===result.title))parts.push({...result,agents:[agent.name]});
       }catch{parts.push({title:agent.name,agents:[agent.name],lines:['Données indisponibles pour cet outil.']});}
     }
+    if(!parts.length){
+      const fallback=this.local.execute(text);
+      if(fallback)parts.push(fallback);
+    }
+    return parts;
+  }
+  async execute(question:string):Promise<Answer|null>{
+    const text=normalize(question);
+    if(/rapport|bilan|resume de la nuit/.test(text)&&!/anomalie|mon analyse/.test(text))
+      return this.local.execute(text);
+    const parts=await this.runAgents(question);
     if(!parts.length)return null;
     if(parts.length===1)return parts[0];
     return {...this.formatter.report(parts),title:'Synthèse scientifique',agents:parts.flatMap(p=>p.agents??[]),route:parts[0].route,object:parts[0].object};

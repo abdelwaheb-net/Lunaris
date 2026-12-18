@@ -1,0 +1,59 @@
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { config } from '../../core/config';
+import { sources } from '../../core/science-data';
+import { TELESCOPE } from '../community/programs';
+import { eventURL } from '../lab/gwosc';
+
+@Component({
+  selector:'app-integrations',imports:[RouterLink],
+  template:`
+    <section class="panel stack">
+      <h2>Sources et intégrations</h2>
+      <p>Les modes d’accès indiquent la configuration de cette installation. Chaque module signale les erreurs lors de la récupération des données.</p>
+      <div class="grid">
+        @for(feed of feeds;track feed.name){
+          <article class="rule">
+            <a [href]="feed.url" target="_blank" rel="noopener noreferrer">{{ feed.name }} ↗</a>
+            <p>{{ feed.mode }}</p><a [routerLink]="feed.route">Ouvrir le module →</a>
+          </article>
+        }
+      </div>
+      <details><summary>Catalogues externes à consulter manuellement</summary>
+        <p>Ouvrez le portail pour effectuer vos recherches. Importez les données autorisées dans les formats pris en charge ou conservez une référence dans un projet.</p>
+        <div class="row">@for(portal of portals;track portal.url){
+          <a class="btn" [href]="portal.url" target="_blank" rel="noopener noreferrer">{{ portal.name }} ↗</a>
+        }</div>
+      </details>
+      <div><h3>Services de l’opérateur</h3>
+        @for(service of services;track service.title){
+          <div class="row rule between"><span>{{ service.title }}</span>
+            <span class="tag">{{ service.enabled?'Configuré · accès à vérifier':'Non configuré' }}</span></div>
+        }
+        <small>Secrets et autorisations gérés côté serveur. Le pont instrumental est limité à la lecture.</small>
+      </div>
+    </section>`
+})
+export class IntegrationsComponent{
+  private readonly bridge=inject(TELESCOPE,{optional:true});
+  readonly feeds=[
+    {...sources.exoplanets,mode:'PS · extrait TRAPPIST-1 et TAP sur demande. PSCompPars · extrait et actualisation du catalogue.',route:'/recherche'},
+    {...sources.weather,mode:'Prévisions publiques pour le site choisi.',route:'/reseau'},
+    {...sources.kp,mode:'Activité géomagnétique · flux public.',route:'/meteo'},
+    {...sources.launches,mode:'Calendrier public, dates susceptibles de changer.',route:'/missions'},
+    {...sources.cad,mode:config.gateway?'Passages par la passerelle de l’opérateur.':'Actualisation des passages par passerelle à configurer.',route:'/defense'},
+    {name:'ESA · NEOCC',url:'https://neo.ssa.esa.int/',mode:'Extrait daté, aucune veille en continu.',route:'/defense'},
+    {name:'GWOSC · GW150914',url:eventURL,mode:'Import manuel du fichier public H1 ou L1, V2, 32 s à 4 096 Hz.',route:'/signaux'}
+  ];
+  readonly portals=[sources.simbad,
+    {name:'CDS · VizieR',url:'https://vizier.cds.unistra.fr/cgi-bin/VizieR'},
+    {name:'Gaia Archive',url:'https://gea.esac.esa.int/archive/'},
+    {name:'MAST',url:'https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html'}
+  ];
+  readonly services=[
+    {title:'Passerelle scientifique',enabled:!!config.gateway},
+    {title:'Assistant génératif et recherche documentaire',enabled:!!config.assistant},
+    {title:'Partage avec un groupe',enabled:!!config.collaboration},
+    {title:'Télémétrie ASCOM, INDI ou Alpaca',enabled:!!this.bridge||config.telemetry}
+  ];
+}

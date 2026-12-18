@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ResearchState } from '../../core/research-state';
 import { CosmicEntityService } from './cosmic-graph';
 import { RelationshipsComponent } from './relationships.component';
@@ -43,7 +44,10 @@ import { RelationshipsComponent } from './relationships.component';
 export class GraphComponent {
   readonly state=inject(ResearchState);
   readonly db=inject(CosmicEntityService);
-  readonly name=signal(inject(ActivatedRoute).snapshot.queryParamMap.get('objet')||'Jupiter');
+  readonly name=signal('Jupiter');
+  constructor(){
+    inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe(p=>this.name.set(p.get('objet')||'Jupiter'));
+  }
   readonly type=signal('');
   readonly query=signal('');
   readonly results=computed(()=>this.db.search(this.query(),this.type()));

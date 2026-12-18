@@ -4,7 +4,7 @@ import { stored, save } from '../../core/remote';
 export interface Lesson {
   id: string;
   level: 'Débutant' | 'Intermédiaire' | 'Avancé';
-  topic: 'phase' | 'horizon' | 'orbit';
+  topic: 'phase' | 'horizon' | 'orbit' | 'transit';
   title: string;
   explanation: string;
   experiment: string;
@@ -47,6 +47,21 @@ export const lessons: Lesson[] = [
     reason:'Le centre du Soleil est entre −6° et −12°.',link:'/photo'
   },
   {
+    id:'depth',level:'Intermédiaire',topic:'transit',title:'La profondeur d’un transit',
+    explanation:'Lors d’un passage central devant une étoile de brillance uniforme, la fraction de flux perdue est le carré du rapport des rayons. Ce modèle ignore l’assombrissement du bord et toute autre source de lumière.',
+    experiment:'Passez de 5 à 10 % du rayon de l’étoile. Comparez les profondeurs puis cherchez les mesures d’une exoplanète observée par transit.',
+    question:'Si la planète couvre un disque de rayon égal à 10 % du rayon stellaire, quelle est la baisse de flux ?',
+    choices:['10 %','1 %','0,1 %'],answer:1,reason:'La fraction masquée vaut 0,1², soit 0,01.',link:'/exoplanetes'
+  },
+  {
+    id:'candidate',level:'Avancé',topic:'transit',title:'D’une baisse de flux à une hypothèse',
+    explanation:'Un événement isolé peut provenir du capteur ou d’une étoile variable. Un accord entre une baisse et une prédiction de profondeur ne détermine pas la nature de l’objet.',
+    experiment:'Choisissez un rapport des rayons et relevez la profondeur obtenue. Dans le laboratoire, examinez les intervalles entre baisses sur une série réelle et essayez plusieurs périodes de repliement.',
+    question:'Que faire après avoir repéré une baisse isolée ?',
+    choices:['Annoncer une planète','Déduire sa masse','Contrôler les mesures et chercher une répétition'],answer:2,
+    reason:'Des observations indépendantes sont nécessaires pour écarter les autres explications.',link:'/signaux'
+  },
+  {
     id:'period', level:'Avancé', topic:'orbit', title:'La troisième loi de Kepler',
     explanation:'Pour un corps de masse négligeable autour du Soleil, le carré de la période en années est approximativement égal au cube du demi-grand axe en unités astronomiques. Ce modèle néglige les perturbations des autres planètes.',
     experiment:'Faites passer le rayon de l’orbite circulaire de 1 à 4 ua. Laissez le temps simulé à un an. Comparez les angles parcourus.',
@@ -66,6 +81,25 @@ export const lessons: Lesson[] = [
 
 @Injectable()
 export class AcademyService {
+  private readonly profile=stored('academy-level');
+  readonly level=signal(lessons.find(l=>l.level===this.profile)?.level??'Débutant');
+  readonly recommendation=computed(()=>lessons.find(l=>l.level===this.level()&&!this.completed().includes(l.id))??
+    lessons.find(l=>!this.completed().includes(l.id)));
+  readonly challenges=['Noter la phase lunaire à deux dates et comparer les fractions éclairées.',
+    'Relever une hauteur au crépuscule et la comparer à la prédiction du site.',
+    'Archiver une série et discuter les sources de dispersion dans une note de recherche.'];
+  private readonly prior=stored('academy-challenges');
+  readonly achieved=signal(this.challenges.filter(c=>Array.isArray(this.prior)&&this.prior.includes(c)));
+  learn(level:Lesson['level']){
+    this.level.set(level);
+    this.saved.set(save('academy-level',level));
+    const target=this.recommendation();
+    if(target)this.select(target);
+  }
+  challenge(text:string){
+    this.achieved.update(old=>old.includes(text)?old.filter(c=>c!==text):[...old,text]);
+    this.saved.set(save('academy-challenges',this.achieved()));
+  }
   private readonly previous = stored('lessons');
   readonly completed = signal(lessons.filter(l => Array.isArray(this.previous) && this.previous.includes(l.id)).map(l=>l.id));
   readonly lesson = signal(lessons.find(l => !this.completed().includes(l.id)) ?? lessons[0]);
