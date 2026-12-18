@@ -7,8 +7,8 @@ import { VoiceService } from '../voice/voice.service';
   imports:[RouterLink],
   template:`
     <main class="module stack">
-      <div><p class="kicker">Assistant astronomique</p><h1>Lunaris Intelligence</h1>
-        <p>Calculs locaux et base documentaire · {{ ai.available ? 'Passerelle configurée' : 'Aucun modèle distant connecté' }}</p>
+      <div><p class="kicker">Assistant astronomique</p><h1>Universal Intelligence</h1>
+        <p>9 agents locaux · Sélection par mots-clés et calculs scientifiques · {{ ai.available ? 'Passerelle configurée' : 'Aucun modèle distant connecté' }}</p>
       </div>
       <form class="panel stack" (submit)="$event.preventDefault();ai.ask(input.value,remote());input.value=''">
         <label>Votre question<input #input maxlength="600" required placeholder="Quelles planètes puis-je observer ce soir ?"/></label>
@@ -26,6 +26,7 @@ import { VoiceService } from '../voice/voice.service';
         @for (turn of ai.history();track turn) {
           <article class="panel">
             <p class="kicker">{{ turn.context }}</p><p>{{ turn.question }}</p><h2>{{ turn.answer.title }}</h2>
+            <div class="row">@for(agent of turn.answer.agents;track agent){<span class="tag">{{ agent }}</span>}</div>
             @for (line of turn.answer.lines;track $index) {<p>{{ line }}</p>}
             <div class="row">
               @for (source of turn.answer.sources;track source.url) { <a class="tag" [href]="source.url" target="_blank" rel="noopener">{{ source.name }} ↗</a> }
@@ -35,7 +36,7 @@ import { VoiceService } from '../voice/voice.service';
                 <button (click)="voice.cancel()">Arrêter</button>
               }
             </div>
-            @if (turn.answer.route;as url) {<a [routerLink]="url">Consulter les données →</a>}
+            @if (turn.answer.route;as url) {<a [routerLink]="url" [queryParams]="{objet:turn.answer.object}">Consulter les données →</a>}
           </article>
         }
       </div>
@@ -53,6 +54,6 @@ export class AssistantComponent {
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   }
-  readonly examples=['Mon rapport d’observation','Explique Jupiter','Quelles planètes ce soir ?','Prochaine éclipse visible ?','Pourquoi la Lune apparaît-elle rouge ?',
+  readonly examples=['Soleil, phase lunaire et Kp','Relations de M 31','TRAPPIST-1 e','Mission Juno','Mon analyse','Mon rapport d’observation','Explique Jupiter','Quelles planètes ce soir ?','Prochaine éclipse visible ?','Pourquoi la Lune apparaît-elle rouge ?',
     'Quand photographier Jupiter ?','Phase lunaire actuelle ?'];
 }

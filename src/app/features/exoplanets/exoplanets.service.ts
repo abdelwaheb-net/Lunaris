@@ -4,14 +4,23 @@ import { publicFeed } from '../../core/science-data';
 import { normalize } from '../../core/body-facts';
 import { snapshot } from './snapshot';
 
+type Errors = [number|null,number|null];
 export interface Exoplanet {
+  published:string;teff:number|null;logLuminosity:number|null;flux:number|null;equilibrium:number|null;
+  axisLimited:boolean;errors:{mass:Errors;radius:Errors;period:Errors;flux:Errors};
   name:string; host:string; method:string;year:number|null;mass:number|null;radius:number|null;
   period:number|null;axis:number|null;distance:number|null;massKind:string; massLimit:number|null; radiusLimit:number|null;
 }
 function parse(rows:unknown[]):Exoplanet[]{
   return rows.flatMap((r):Exoplanet[]=>{
     if(!record(r)||typeof r['pl_name']!=='string'||typeof r['hostname']!=='string')return [];
-    return [{name:r['pl_name'],host:r['hostname'],year:numeric(r['disc_year']),
+    const errors=(col:string):Errors=>[numeric(r[col+'err2']),numeric(r[col+'err1'])];
+    const unrestricted=(key:string)=>numeric(r[key+'lim'])===0?numeric(r[key]):null;
+    return [{published:typeof r['disc_pubdate']==='string'?r['disc_pubdate']:'',
+      teff:unrestricted('st_teff'),logLuminosity:unrestricted('st_lum'),flux:unrestricted('pl_insol'),
+      equilibrium:numeric(r['pl_eqt']),axisLimited:numeric(r['pl_orbsmaxlim'])!==0,
+      errors:{mass:errors('pl_bmasse'),radius:errors('pl_rade'),period:errors('pl_orbper'),flux:errors('pl_insol')},
+      name:r['pl_name'],host:r['hostname'],year:numeric(r['disc_year']),
       method:typeof r['discoverymethod']==='string'?r['discoverymethod']:'—',mass:numeric(r['pl_bmasse']),
       massKind:typeof r['pl_bmassprov']==='string'?r['pl_bmassprov']:'',massLimit:numeric(r['pl_bmasselim']),
       radius:numeric(r['pl_rade']),radiusLimit:numeric(r['pl_radelim']),period:numeric(r['pl_orbper']),
@@ -19,7 +28,7 @@ function parse(rows:unknown[]):Exoplanet[]{
   }).sort((a,b)=>a.name.localeCompare(b.name));
 }
 const local=parse(snapshot);
-@Injectable()
+@Injectable({providedIn:'root'})
 export class ExoplanetsService {
   readonly feed=new Remote<Exoplanet[]>();
   readonly all=computed(()=>this.feed.data()?.length?this.feed.data()!:local);
@@ -37,6 +46,7 @@ export class ExoplanetsService {
   });
   readonly rows=computed(()=>this.filtered().slice(this.page()*20,this.page()*20+20));
   readonly current=computed(()=>this.all().find(p=>p.name===this.selected())??this.all()[0]);
+  readonly history=computed(()=>this.all().filter(x=>x.host===this.current().host).sort((a,b)=>(a.year??Infinity)-(b.year??Infinity)||a.published.localeCompare(b.published)));
   readonly compared=computed(()=>this.all().filter(p=>this.compare().includes(p.name)));
   readonly system=computed(()=>{
     const siblings=this.all().filter(p=>p.host===this.current().host && p.axis!==null && p.axis>0);
@@ -58,6 +68,7 @@ export class ExoplanetsService {
       if(!list.length)throw new Error();
       return list;
     },45000);
+    this.page.set(0);
   }
   details(p:Exoplanet){
     const format=(n:number|null,unit:string,lim:number|null=null)=>n==null?'—':(lim===1?'≤ ':lim===-1?'≥ ':'')+

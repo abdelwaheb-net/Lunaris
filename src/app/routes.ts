@@ -4,6 +4,13 @@ import { navigation } from './core/navigation';
 const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadComponent']>> = {
   '': () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
   'assistant': () => import('./features/assistant/assistant.component').then(m => m.AssistantComponent),
+  'connaissances': () => import('./features/graph/graph.component').then(m => m.GraphComponent),
+  'espace-profond': () => import('./features/deep-space/deep-space.component').then(m => m.DeepSpaceComponent),
+  'decouverte': () => import('./features/discovery/discovery.component').then(m => m.DiscoveryComponent),
+  'chronologie': () => import('./features/timeline/timeline.component').then(m => m.TimelineComponent),
+  'conception': () => import('./features/designer/designer.component').then(m => m.DesignerComponent),
+  'defense': () => import('./features/defense/defense.component').then(m => m.DefenseComponent),
+  'participer': () => import('./features/citizen/citizen.component').then(m => m.CitizenComponent),
   'ciel': () => import('./features/sky/sky.component').then(m => m.SkyComponent),
   'planetarium': () => import('./features/planetarium/planetarium.component').then(m => m.PlanetariumComponent),
   'jumeau': () => import('./features/twin/twin.component').then(m => m.TwinComponent),

@@ -24,6 +24,11 @@
 .quick a:nth-child(2n) svg{stroke:#c9afff}
 .quick small{position:absolute;top:12px;right:16px;color:#a9b6d8}
 .quick a:hover{text-decoration:none;transform:translateY(-2px);border-color:#86a5fa}
+.overview .quick a:nth-child(2n){background:radial-gradient(ellipse at 80% 0,#816ac72b,transparent 85%),#141632}
+.overview .quick a:focus-visible{outline-offset:-3px}
+.overview .quick a{min-height:100px;align-content:space-between}
+.overview .quick a svg{filter:drop-shadow(0 0 9px #816cf785)}
+@media (prefers-reduced-motion:reduce){.overview .quick a:hover{transform:none}}
 .jump a {padding:6px 12px;border-radius:10px;font-size:13px;background:#162443}
 main.theme-night,main.theme-night .section {background:transparent;color:#eef4ff}
 main .section {padding-block:32px;scroll-margin-top:64px}

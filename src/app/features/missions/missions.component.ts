@@ -1,14 +1,16 @@
 import { Component, inject } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { sources } from '../../core/science-data';
 import { FeedStatusComponent } from '../../shared/feed-status.component';
 import { MissionControlService,missions } from './missions.service';
 
 @Component({
-  imports:[FeedStatusComponent],providers:[MissionControlService],
+  imports:[FeedStatusComponent,RouterLink],
   template:`
   <main class="module stack">
-    <div><p class="kicker">Des premières sondes aux prochaines fenêtres de tir</p><h1>Space Mission Control</h1></div>
+    <div><p class="kicker">Des premières sondes aux prochaines fenêtres de tir</p><h1>Space Mission Control</h1>
+      <a routerLink="/conception">Simuler un transfert interplanétaire →</a></div>
     <div class="row">
       @for(c of categories;track c){
         <button [attr.aria-pressed]="service.category()===c" (click)="filter(c)">{{ c||'Toutes' }}</button>
@@ -60,6 +62,13 @@ import { MissionControlService,missions } from './missions.service';
 })
 export class MissionsComponent {
   readonly service=inject(MissionControlService);
+  constructor(){
+    const name=inject(ActivatedRoute).snapshot.queryParamMap.get('objet');
+    const item=missions.find(m=>m.name===name);
+    if(item){this.service.category.set('');this.service.selected.set(item);}
+    this.service.ensure('launch');
+    this.service.ensure('news');
+  }
   readonly categories=['',...new Set(missions.map(m=>m.category))];
   readonly clock=inject(AstronomicalTimeService);
   dateLabel(ms:number|null,precision:string){

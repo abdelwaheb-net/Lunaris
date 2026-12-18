@@ -1,12 +1,13 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { ToolExecutionManager } from './agents';
 import { config } from '../../core/config';
 import { record } from '../../core/remote';
-import { Answer, AssistantRequest, AstronomicalToolRegistry, ConversationManager, ScientificContextEngine, ResponseFormatter } from './intelligence';
+import { Answer, AssistantRequest, ConversationManager, ScientificContextEngine, ResponseFormatter } from './intelligence';
 
 @Injectable({providedIn:'root'})
-export class AstronomyAiOrchestrator {
+export class UniversalIntelligenceOrchestrator {
   private readonly context=inject(ScientificContextEngine);
-  private readonly tools=inject(AstronomicalToolRegistry);
+  private readonly tools=inject(ToolExecutionManager);
   readonly conversation=inject(ConversationManager);
   readonly history=this.conversation.history;
   readonly formatter=inject(ResponseFormatter);
@@ -17,12 +18,17 @@ export class AstronomyAiOrchestrator {
   async ask(input:string, remote:boolean) {
     const question=input.trim().slice(0,600);
     if (!question || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.respond(question,remote);
+    } finally {this.busy.set(false);}
+  }
+  private async respond(question:string,remote:boolean) {
     const data=this.context.snapshot();
     const context=this.context.location.label();
     let answer:Answer|null;
-    try { answer=this.tools.execute(question); } catch { answer=this.localError; }
+    try { answer=await this.tools.execute(question); } catch { answer=this.localError; }
     if (!answer && remote && config.assistant) {
-      this.busy.set(true);
       const controller=this.request=new AbortController();
       const timer=window.setTimeout(()=>controller.abort(),25000);
       try {
@@ -36,11 +42,11 @@ export class AstronomyAiOrchestrator {
           item['url'].startsWith('https://')&&typeof item['name']==='string'?[{name:item['name'],url:item['url']}]:[]);
         answer={title:'Réponse du modèle distant · à vérifier',lines:[body['answer'].slice(0,4000)],sources};
       } catch {answer={title:'Service distant indisponible',lines:['Les calculs locaux restent accessibles.']};}
-      finally {clearTimeout(timer);this.busy.set(false);}
+      finally {clearTimeout(timer);}
     }
     const reply=answer ?? {title:'Question hors du domaine local',lines:['Je peux calculer les phases, les horaires solaires, les éclipses et les créneaux d’observation. Essayez un exemple.']};
     this.conversation.remember({question,context,answer:reply});
   }
   ngOnDestroy(){this.request?.abort();}
 }
-export { AstronomyAiOrchestrator as AssistantService };
+export { UniversalIntelligenceOrchestrator as AssistantService, UniversalIntelligenceOrchestrator as AstronomyAiOrchestrator };

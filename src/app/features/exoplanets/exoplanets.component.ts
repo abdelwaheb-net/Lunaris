@@ -1,16 +1,19 @@
-import { Component, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { LabComponent } from './lab.component';
+import { Component, computed, inject } from '@angular/core';
 import { ExoplanetsService } from './exoplanets.service';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 
 @Component({
-  providers:[ExoplanetsService],
+  imports:[LabComponent],
   template:`
     <main class="module stack">
       <div class="row between">
-        <div><p class="kicker">NASA Exoplanet Archive · PSCompPars</p><h1>Exoplanet Explorer</h1></div>
-        <button [disabled]="db.feed.status()==='loading'" (click)="db.load()">Charger le catalogue NASA</button>
+        <div><p class="kicker">NASA Exoplanet Archive · PSCompPars</p><h1>Exoplanet Lab</h1></div>
+        <button [disabled]="db.feed.status()==='loading'" (click)="load()">Charger le catalogue NASA</button>
       </div>
       <div aria-live="polite">
+        @if(requested&&!found()){ <p>{{ requested }} est absent de la sélection actuelle. Vous pouvez charger le catalogue NASA.</p> }
         @if(db.feed.status()==='loading'){<p>Chargement du catalogue…</p>}
         @if(db.feed.status()==='error'){<p class="error">Archive distante indisponible. La sélection locale reste consultable.</p>}
         <small>{{ db.all().length }} planètes · {{ db.feed.data()?.length?'Archive reçue le '+clock.format(db.feed.fetched(),'stamp'):'Extrait local du 18 décembre 2026' }}</small>
@@ -18,11 +21,11 @@ import { AstronomicalTimeService } from '../../core/astronomical-time.service';
       <div class="split">
         <article class="panel">
           <div class="grid">
-            <label>Planète ou étoile<input #q type="search" placeholder="TRAPPIST-1" (input)="db.query.set(q.value);db.page.set(0)"/></label>
-            <label>Détection<select #method (change)="db.method.set(method.value);db.page.set(0)">
+            <label>Planète ou étoile<input [value]="db.query()" #q type="search" placeholder="TRAPPIST-1" (input)="db.query.set(q.value);db.page.set(0)"/></label>
+            <label>Détection<select [value]="db.method()" #method (change)="db.method.set(method.value);db.page.set(0)">
               <option value="">Toutes</option>@for(m of db.methods();track m){<option [value]="m">{{ m }}</option>}
             </select></label>
-            <label>Distance maximale (pc)<input type="number" min="0" #d (input)="db.maxDistance.set(d.value ? +d.value : null);db.page.set(0)"/></label>
+            <label>Distance maximale (pc)<input type="number" min="0" [value]="db.maxDistance()??''" #d (input)="db.maxDistance.set(d.value ? +d.value : null);db.page.set(0)"/></label>
           </div>
           <p>{{ db.filtered().length }} résultats</p>
           <div class="results">
@@ -62,6 +65,7 @@ import { AstronomicalTimeService } from '../../core/astronomical-time.service';
           }
         </article>
       </div>
+      <app-habitability/>
       @if(db.compared().length) {
         <div class="panel table"><h2>Comparaison · quatre dernières sélections</h2>
           <table><thead><tr><th>Mesure</th>@for(p of db.compared();track p.name){
@@ -82,5 +86,12 @@ import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 export class ExoplanetsComponent {
   readonly db=inject(ExoplanetsService);
   readonly clock=inject(AstronomicalTimeService);
+  readonly requested=inject(ActivatedRoute).snapshot.queryParamMap.get('objet');
+  readonly found=computed(()=>this.db.all().some(p=>p.name===this.requested));
+  constructor(){this.openRequested();}
+  async load(){await this.db.load();this.openRequested();}
+  private openRequested(){
+    if(this.requested&&this.found())this.db.selected.set(this.requested);
+  }
   readonly labels=['Étoile','Masse','Nature de la masse','Rayon','Distance','Période','Demi-grand axe','Détection','Année de découverte'];
 }

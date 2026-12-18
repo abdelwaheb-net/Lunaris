@@ -1,14 +1,18 @@
 import { Component, inject } from '@angular/core';
 import { JournalService } from './journal.service';
+import { ProgramsComponent } from './programs.component';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 
 @Component({
   providers:[JournalService],
+  imports:[ProgramsComponent],
   template:`
     <main class="module stack">
-      <div><p class="kicker">Communauté · espace privé</p><h1>Mon carnet d’observation</h1>
+      <div><p class="kicker">Personal Observatory · espace privé</p><h1>Mon observatoire</h1>
         <p>Vos notes et vos photos restent sur cet appareil. Groupes, publications publiques et modération nécessitent un serveur. Aucun compte connecté.</p>
       </div>
+      <app-programs/>
+      <h2>Carnet d’observation</h2>
       <div class="split">
         <form #form class="panel stack" (submit)="$event.preventDefault();add(form,subject.value,note.value,at.value,photo)">
           <h2>Nouvelle observation · {{ time.place().city }}</h2>

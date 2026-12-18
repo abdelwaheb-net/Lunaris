@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { navigation as destinations } from './core/navigation';
+import { normalize } from './core/body-facts';
 import { VoiceComponent } from './features/voice/voice.component';
 import { navigationLabels } from './core/navigation-labels';
 import { PreferencesService } from './core/preferences.service';
@@ -16,7 +17,11 @@ import { NotificationService } from './features/notifications/notifications.serv
   templateUrl: './app.component.html', styleUrl: './shell.css'
 })
 export class AppComponent {
-  readonly routes = destinations;
+  readonly filter=signal('');
+  readonly routes=computed(()=>{
+    const query=normalize(this.filter());
+    return destinations.filter(item=>normalize([item.title,item.path,this.labels().destinations[item.path]].join(' ')).includes(query));
+  });
   private readonly preferences = inject(PreferencesService);
   readonly locale = computed(() => this.preferences.value().locale);
   readonly labels = computed(() => navigationLabels[this.locale()]);
@@ -31,6 +36,7 @@ export class AppComponent {
   constructor() {
     inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (event instanceof NavigationStart) {
+        this.filter.set('');
         this.menu.set(false);
         this.navigation.set('loading');
       } else if (event instanceof NavigationError) this.navigation.set('error');

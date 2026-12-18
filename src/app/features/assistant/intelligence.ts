@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Citation, SourceId, sources } from '../../core/science-data';
+import { ResearchState } from '../../core/research-state';
 import { normalize, radii } from '../../core/body-facts';
 import { PlanetaryCalculationsService } from '../../core/planetary-calculations.service';
 import { ObservationConditionsService } from '../../core/observation-conditions.service';
@@ -9,7 +10,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { ObservationPlanner } from '../../core/observation-planner.service';
 
 
-export interface Answer { title:string; lines:string[]; route?:string; sources?:Citation[] }
+export interface Answer { agents?:string[]; title:string; lines:string[]; route?:string; object?:string; sources?:Citation[] }
 export interface Exchange { question:string; context:string; answer:Answer }
 export interface AssistantRequest {
   question: string;
@@ -43,7 +44,7 @@ export class ScientificContextEngine {
 
 interface DocumentEntry { terms:string[]; source:SourceId; title:string; text:string }
 @Injectable({providedIn:'root'})
-export class AstronomyKnowledgeBase {
+export class KnowledgeRetrievalEngine {
   private readonly entries:DocumentEntry[]=[
     {terms:['aurore','aurores','ovation'],source:'aurora',title:'Aurores',
       text:'Le vent solaire perturbe la magnétosphère. Des particules excitent les gaz de la haute atmosphère qui émettent de la lumière. Le modèle OVATION décrit une zone potentielle. Le ciel local doit aussi être sombre et dégagé.'},
@@ -60,12 +61,12 @@ export class AstronomyKnowledgeBase {
 }
 
 @Injectable({providedIn:'root'})
-export class SourceAttributionService {
+export class SourceAttributionEngine {
   cite(...ids:SourceId[]) {return [...new Set(ids)].map(id=>sources[id]);}
 }
 
 @Injectable({providedIn:'root'})
-export class ResponseFormatter {
+export class ScientificResponseGenerator {
   report(parts:Answer[]):Answer {
     const citations=new Map(parts.flatMap(part=>(part.sources??[]).map(c=>[c.url,c] as const)));
     return {title:'Rapport d’observation',route:'/conditions',sources:[...citations.values()],
@@ -78,22 +79,24 @@ export class ResponseFormatter {
 }
 
 @Injectable({providedIn:'root'})
-export class ConversationManager {
+export class ConversationContextManager {
+  private readonly state=inject(ResearchState);
   readonly history=signal<Exchange[]>([]);
   readonly lastTarget=signal('');
   remember(turn:Exchange) {
+    this.state.assistant.set({title:turn.answer.title,time:Date.now()});
     this.history.update(old=>[turn,...old].slice(0,40));
   }
-  clear(){this.history.set([]);this.lastTarget.set('');}
+  clear(){this.state.assistant.set(null);this.history.set([]);this.lastTarget.set('');}
 }
 
 @Injectable({providedIn:'root'})
 export class AstronomicalToolRegistry {
   private readonly context=inject(ScientificContextEngine);
-  private readonly attribution=inject(SourceAttributionService);
-  private readonly knowledge=inject(AstronomyKnowledgeBase);
-  private readonly formatter=inject(ResponseFormatter);
-  private readonly conversation=inject(ConversationManager);
+  private readonly attribution=inject(SourceAttributionEngine);
+  private readonly knowledge=inject(KnowledgeRetrievalEngine);
+  private readonly formatter=inject(ScientificResponseGenerator);
+  private readonly conversation=inject(ConversationContextManager);
   private readonly tools = {
     solar:()=>this.ephemeris('soleil'),
     moon:()=>this.ephemeris('phase lunaire'),
@@ -201,3 +204,5 @@ export class AstronomicalToolRegistry {
   }
 
 }
+export { KnowledgeRetrievalEngine as AstronomyKnowledgeBase, ScientificResponseGenerator as ResponseFormatter,
+  SourceAttributionEngine as SourceAttributionService, ConversationContextManager as ConversationManager };

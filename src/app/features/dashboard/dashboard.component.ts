@@ -11,14 +11,15 @@ import { SolarMapComponent } from '../solar-map/solar-map.component';
 import { MoonTrackerComponent } from '../moon-tracker/moon-tracker.component';
 import { MoonDiscComponent } from '../../shared/moon-disc.component';
 import { SunCurveComponent } from '../../shared/sun-curve.component';
+import { ResearchOverviewComponent } from './research-overview.component';
 
 @Component({
-  imports: [DecimalPipe, RouterLink, MoonDiscComponent, SunCurveComponent, SolarMapComponent, MoonTrackerComponent],
+  imports: [DecimalPipe, RouterLink, MoonDiscComponent, SunCurveComponent, SolarMapComponent, MoonTrackerComponent, ResearchOverviewComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['../../app.component.css','./dashboard.component.css']
 })
 export class DashboardComponent {
-  readonly shortcuts=destinations.filter(item=>['planetarium','assistant','jumeau','missions','exoplanetes','communaute'].includes(item.path));
+  readonly shortcuts=destinations.filter(item=>['planetarium','assistant','espace-profond','connaissances','decouverte','conception'].includes(item.path));
   private readonly astronomy = inject(AstronomyService);
   readonly core = inject(EphemerisService);
   readonly time = this.core.time;

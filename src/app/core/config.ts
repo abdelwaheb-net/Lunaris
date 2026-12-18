@@ -1,5 +1,5 @@
 export const config = {
-  title: 'Lunaris 3.0',
+  title: 'Lunaris 4.0',
   launches: 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=12&format=json',
   news: 'https://api.spaceflightnewsapi.net/v4/articles/?limit=12&ordering=-published_at',
   exoplanets: 'https://exoplanetarchive.ipac.caltech.edu/TAP/sync',

@@ -1,4 +1,4 @@
-:host { display:block; min-height:100dvh; background:radial-gradient(ellipse 80vw 75vh at 84% 6%,#172f60aa,transparent),radial-gradient(ellipse 65vw 60vh at 33% 33%,#241447aa,transparent),#060a15; color:#f1f5ff }
+:host { display:block; min-height:100dvh; background:radial-gradient(ellipse 74vw 85vh at 93% 5vh,#37205f91,transparent),radial-gradient(ellipse 70vw 80vh at 28% 32vh,#112a53aa,transparent),#050819; color:#f1f5ff }
 .shell { --rail:238px; margin-left:var(--rail); min-height:100dvh }
 .shell.immersive { margin:0 }
 a { text-decoration:none;color:inherit }
@@ -39,7 +39,12 @@ footer { padding:26px;text-align:center } footer a { color:#abcaff }
   time {font-size:12px} time i { display:none }
 }
 @media(max-width:540px) {time {display:none}.map {margin-left:auto}header a {padding-inline:6px}}
-.signature{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a2add3;margin:-5px 8px 24px}
+.signature{display:block;font-size:9px;letter-spacing:.125em;text-transform:uppercase;color:#beb4f3;margin:-5px 8px 19px}
+.find{background:#050c2070;border:1px solid #798ecd45;padding:10px 12px;border-radius:11px;color:#f2f4ff;font:inherit;font-size:13px;box-sizing:border-box;width:100%;color-scheme:dark}
+.find::placeholder{color:#9aaed1}
+nav a{line-height:1.25;overflow-wrap:anywhere}
+nav a:first-of-type{margin-top:5px}
+nav p{color:#c5ccec;font-size:13px}
 .logo i{background:radial-gradient(ellipse at 80% 40%,#3a286c,#111936);box-shadow:inset 7px -4px 0 #b5c8ff,0 0 24px #7067f155}
 .logo sup{color:#cdbdff;background:#50398859;padding:3px 6px;border-radius:7px}
 nav a{border:1px solid transparent}

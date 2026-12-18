@@ -1,7 +1,7 @@
 <section class="module stack overview" [class.daylight]="sunAltitudeDeg()>=0">
   <div class="row between">
     <div>
-      <p class="kicker">Command Center · Intelligent Space Observatory</p>
+      <p class="kicker">Command Center · The Universe Intelligence Platform</p>
       <h1>{{ selected().city }} <span>{{ selected().country }}</span></h1>
       <p>{{ dateLabel() }} · {{ localSkyTime() }} · {{ selected().timezone }}</p>
     </div>
@@ -50,6 +50,7 @@
       }
     </div>
   </div>
+  <app-research-overview/>
   <div class="row jump">
     <a routerLink="/" fragment="today">Éphémérides</a><a routerLink="/" fragment="solar-map">Carte solaire</a>
     <a routerLink="/" fragment="moon">Cycle lunaire</a><a routerLink="/" fragment="sky">Ciel immersif</a><a routerLink="/" fragment="prieres">Prières</a>

@@ -16,6 +16,10 @@ const browser=window as Window & SpeechBrowser;
 const RecognitionCtor=browser.SpeechRecognition??browser.webkitSpeechRecognition;
 export type ViewAction='pause'|'play'|'zoom'|'out'|'reset';
 const routes:[RegExp,string][]=[
+  [/graphe|connaissance/,'connaissances'],[/espace profond|ciel profond/,'espace-profond'],
+  [/chronologie|histoire de l.univers/,'chronologie'],[/analyse scientifique|decouverte/,'decouverte'],
+  [/conception|transfert/,'conception'],[/defense|geocroiseurs/,'defense'],
+  [/carnet|mon observatoire/,'communaute'],[/participative|contribuer/,'participer'],
   [/planetarium|simulateur/,'planetarium'],[/jumeau/,'jumeau'],[/eclipse/,'eclipses'],[/lune/,'lune'],
   [/exoplanete/,'exoplanetes'],[/evenement/,'evenements'],[/mission/,'missions'],[/satellite/,'satellites'],
   [/photo/,'photo'],[/conditions/,'conditions'],[/meteo/,'meteo'],[/ciel/,'ciel'],[/accueil/,'']

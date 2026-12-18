@@ -22,14 +22,17 @@ function label(value:unknown){
   return typeof value==='string'?value:record(value)&&typeof value['name']==='string'?value['name']:'';
 }
 
-@Injectable()
+@Injectable({providedIn:'root'})
 export class MissionControlService {
   readonly category=signal('');
   readonly selected=signal(missions[0]);
   readonly catalogue=computed(()=>missions.filter(m=>!this.category()||m.category===this.category()));
   readonly launch=new Remote<Report[]>();
   readonly news=new Remote<Report[]>();
-  constructor(){this.load('launch');this.load('news');}
+  ensure(kind:'launch'|'news'){
+    const feed=this[kind];
+    if(feed.status()!=='loading'&&Date.now()-feed.fetched()>15*60000)this.load(kind);
+  }
   load(kind:'launch'|'news'){
     const launch=kind==='launch';
     void this[kind].load(async signal=>{

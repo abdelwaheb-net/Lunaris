@@ -2,13 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AstroTime, Body, EquatorFromVector, Horizon, RotateVector, Rotation_EQJ_EQD, Spherical, VectorFromSphere } from 'astronomy-engine';
 import { EphemerisService } from '../../core/luminaries.service';
 import { PlanetaryCalculationsService, planets } from '../../core/planetary-calculations.service';
-import { Remote, getJson, record } from '../../core/remote';
+import { StellarCatalog, Pair } from '../../core/stellar-catalog';
 
-type Pair = [number,number];
-interface Catalog {
-  stars: { id: number; name: string; mag: number; xy: Pair }[];
-  figures: { id: string; lines: Pair[][] }[];
-}
 export interface SkyPoint {
   name: string;
   azimuth: number;
@@ -23,7 +18,8 @@ interface XRCapability { isSessionSupported(mode: 'immersive-ar'): Promise<boole
 export class SkyService {
   private readonly core = inject(EphemerisService);
   private readonly system = inject(PlanetaryCalculationsService);
-  readonly catalog = new Remote<Catalog>();
+  private readonly stars=inject(StellarCatalog);
+  readonly catalog=this.stars.feed;
   readonly xr = signal('Compatibilité WebXR inconnue');
   readonly status = signal('');
   readonly bearing = signal(0);
@@ -32,19 +28,12 @@ export class SkyService {
   private timer?: number;
 
   constructor() {
-    this.load();
     const xr = (navigator as Navigator & { xr?: XRCapability }).xr;
     if (xr) void xr.isSessionSupported('immersive-ar').then(ok =>
       this.xr.set(ok ? 'WebXR disponible · session AR non intégrée' : 'WebXR AR indisponible')).catch(() => this.xr.set('WebXR inaccessible'));
     else this.xr.set('WebXR indisponible');
   }
-  load() {
-    void this.catalog.load(async signal => {
-      const data = await getJson(new URL('catalog/sky.json',document.baseURI).href,signal);
-      if (!record(data) || !Array.isArray(data['stars']) || !Array.isArray(data['figures'])) throw new Error();
-      return { stars: data['stars'], figures: data['figures'] };
-    });
-  }
+  load(){void this.stars.load();}
   project(time: number) {
     const date = new AstroTime(new Date(time));
     const rotation = Rotation_EQJ_EQD(date);
