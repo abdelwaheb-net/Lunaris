@@ -9,8 +9,10 @@ interface NavigationLabels {
 
 export const navigationLabels: Record<Preferences['locale'], NavigationLabels> = {
   'fr-FR': {
-    sections: ['Écosystème spatial','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
+    sections: ['Réseau scientifique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
+      agents:'Réseau d’agents', simulations:'Grille de simulations', federation:'Fédération scientifique',
+      provenance:'Traçabilité et intégrité', coordination:'Coordination des sites',
       'recherche':'Centre de recherche',
       'reseau':'Observatoires',
       'donnees':'Labo de données',
@@ -25,11 +27,11 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
       'astronomie':'Tableau astronomique',
       '':'Centre de commande', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
       planetarium:'Planétarium', assistant:'Intelligence universelle', meteo:'Environnement spatial', satellites:'Satellites',
-      jumeau:'Jumeau Terre et espace', missions:'Missions', exoplanetes:'Labo exoplanètes',
-      evenements:'Événements', conditions:'Planifier la nuit', communaute:'Mon observatoire',
-      'connaissances':'Graphe cosmique',
+      jumeau:'Jumeau Terre et espace', missions:'Missions interplanétaires', exoplanetes:'Labo exoplanètes',
+      evenements:'Veille et événements', conditions:'Planifier la nuit', communaute:'Mon observatoire',
+      'connaissances':'Graphe scientifique',
       'espace-profond':'Ciel profond',
-      'decouverte':'Analyse scientifique',
+      'decouverte':'Détection de candidats',
       'chronologie':'Histoire de l’Univers',
       'conception':'Conception de mission',
       'defense':'Défense planétaire',
@@ -45,7 +47,8 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
   'ar-TN': {
     sections: ['المنصة','الفهارس والحسابات','الرصد','المجتمع'], map:'الخريطة المباشرة', globe:'الأرض ثلاثية الأبعاد',
     destinations: {
-      'recherche':'مركز البحث',
+      agents:'شبكة الوكلاء', simulations:'شبكة المحاكاة', federation:'اتحاد البحث',
+      provenance:'المصدر والسلامة', coordination:'تنسيق الرصد', 'recherche':'مركز البحث',
       'reseau':'شبكة المراصد',
       'donnees':'مختبر البيانات',
       'imagerie':'معالجة الصور',

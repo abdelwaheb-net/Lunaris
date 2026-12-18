@@ -27,6 +27,7 @@ function parse(rows:unknown,host:string):Paper[]{
       source:href&&label?{name:label,url:href}:sources.exoplanets}];
   });
 }
+export function localPapers(){return parse(published,'TRAPPIST-1');}
 export function disagreements(rows:Paper[]){
   const flags:string[]=[];
   for(const key of ['radius','flux'] as const){

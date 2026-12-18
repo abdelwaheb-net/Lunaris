@@ -77,8 +77,10 @@ export class Exchange{
       if(url.origin!==location.origin||url.protocol!=='https:')throw new Error('Le partage exige un serveur HTTPS de même origine.');
       const response=await fetch(url,{method:send?'POST':'GET',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json'},body:send?JSON.stringify(this.packet()):undefined});
+      if(room!==this.room())return;
       if(!response.ok)throw new Error('Accès refusé ou service indisponible · '+response.status);
       const body:unknown=await response.json();
+      if(room!==this.room())return;
       if(!record(body)||typeof body['role']!=='string'||!['owner','editor','reader'].includes(body['role']))throw new Error('Rôle non vérifié.');
       this.role.set(body['role']);
       if(!send){

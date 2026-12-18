@@ -1,5 +1,6 @@
 export const config = {
-  title: 'Lunaris 6.0',
+  title: 'Lunaris 7.0',
+  federation: false,
   collaboration: null as string | null,
   telemetry: false,
   launches: 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=12&format=json',

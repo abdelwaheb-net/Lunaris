@@ -16,6 +16,8 @@ const browser=window as Window & SpeechBrowser;
 const RecognitionCtor=browser.SpeechRecognition??browser.webkitSpeechRecognition;
 export type ViewAction='pause'|'play'|'zoom'|'out'|'reset';
 const routes:[RegExp,string][]=[
+  [/agents/,'agents'],[/provenance|tracabilite/,'provenance'],[/federation/,'federation'],
+  [/coordination|coordonner/,'coordination'],[/simulations?/,'simulations'],[/candidats/,'decouverte'],
   [/centre de commande/,''],[/tableau astronomique/,'astronomie'],[/revue de mission/,'intelligence'],
   [/ingenierie/,'ingenierie'],[/atelier orbital/,'operations'],[/sources et donnees/,'echange'],
   [/centre de recherche/,'recherche'],[/reseau|observatoires/,'reseau'],[/laboratoire|astrod(a|e)ta/,'donnees'],

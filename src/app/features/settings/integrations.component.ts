@@ -37,6 +37,8 @@ import { eventURL } from '../lab/gwosc';
 export class IntegrationsComponent{
   private readonly bridge=inject(TELESCOPE,{optional:true});
   readonly feeds=[
+    {name:'NASA · GCN',url:'https://gcn.nasa.gov/circulars',mode:'Import de circulaires JSON à vérifier sur le portail.',route:'/evenements'},
+    {name:'NASA Image and Video Library',url:'https://images.nasa.gov/',mode:'Recherche des images de mission sur demande.',route:'/missions'},
     {name:'CelesTrak · GP',url:'https://celestrak.org/NORAD/documentation/gp-data-formats.php',mode:'Éléments publics par NORAD ou groupe, TLE local et calcul SGP4.',route:'/satellites'},
     {name:'Space-Track',url:'https://www.space-track.org/documentation',mode:'Compte et conditions spécifiques. Consultation externe uniquement.',route:'/satellites'},
     {name:'NOAA · RTSW',url:'https://www.swpc.noaa.gov/products/real-time-solar-wind',mode:'Mesures du vent solaire et du champ interplanétaire.',route:'/meteo'},
@@ -55,6 +57,7 @@ export class IntegrationsComponent{
     {name:'MAST',url:'https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html'}
   ];
   readonly services=[
+    {title:'Fédération et espaces privés',enabled:config.federation},
     {title:'Passerelle scientifique',enabled:!!config.gateway},
     {title:'Assistant génératif et recherche documentaire',enabled:!!config.assistant},
     {title:'Partage avec un groupe',enabled:!!config.collaboration},

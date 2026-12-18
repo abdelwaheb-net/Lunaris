@@ -1,3 +1,4 @@
+import { PlanetaryComponent } from './planetary.component';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
@@ -6,10 +7,10 @@ import { FeedStatusComponent } from '../../shared/feed-status.component';
 import { MissionControlService,missions } from './missions.service';
 
 @Component({
-  imports:[FeedStatusComponent,RouterLink],
+  imports:[PlanetaryComponent,FeedStatusComponent,RouterLink],
   template:`
   <main class="module stack">
-    <div><p class="kicker">Des premières sondes aux prochaines fenêtres de tir</p><h1>Space Mission Control</h1>
+    <div><p class="kicker">Des premières sondes aux prochaines fenêtres de tir</p><h1>Interplanetary Intelligence</h1>
       <a routerLink="/conception">Simuler un transfert interplanétaire →</a></div>
     <div class="row">
       @for(c of categories;track c){
@@ -33,6 +34,7 @@ import { MissionControlService,missions } from './missions.service';
         <p><small>Sélection documentaire du 18 décembre 2026 · état opérationnel non suivi</small></p>
       </article>
     </div>
+    <app-planetary/>
     <div class="grid">
       @for(group of feeds;track group.key){
         @let feed=service[group.key];

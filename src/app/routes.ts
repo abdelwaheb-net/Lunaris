@@ -2,6 +2,11 @@ import { Route, Routes } from '@angular/router';
 import { navigation } from './core/navigation';
 
 const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadComponent']>> = {
+  'agents': () => import('./features/agents/orchestrator.component').then(m => m.OrchestratorComponent),
+  'simulations': () => import('./features/simulation/grid.component').then(m => m.GridComponent),
+  'federation': () => import('./features/federation/federation.component').then(m => m.FederationComponent),
+  'provenance': () => import('./features/trust/trust.component').then(m => m.TrustComponent),
+  'coordination': () => import('./features/network/coordination.component').then(m => m.CoordinationComponent),
   '': () => import('./features/command/command.component').then(m => m.CommandComponent),
   'intelligence': () => import('./features/intelligence/intelligence.component').then(m => m.MissionIntelligenceComponent),
   'operations': () => import('./features/operations/operations.component').then(m => m.OperationsComponent),

@@ -1,3 +1,7 @@
+import { NetworkStore } from '../network/network';
+import { Candidates } from '../discovery/candidates';
+import { OrbitalTrack } from '../satellites/satellites.service';
+import { localPapers } from '../research/evidence';
 import { Injectable, InjectionToken, computed, inject } from '@angular/core';
 import { normalize, radii } from '../../core/body-facts';
 import { Citation, sources } from '../../core/science-data';
@@ -6,7 +10,7 @@ import { ExoplanetsService } from '../exoplanets/exoplanets.service';
 import { DeepSpaceCatalog } from '../deep-space/catalog';
 
 export interface Entity { name:string;type:string;detail:string;source:Citation;route?:string }
-export interface Relationship { from:string;to:string;label:string;source:Citation }
+export interface Relationship { from:string;to:string;label:string;source:Citation;proposed?:boolean }
 export interface GraphSnapshot { entities:Entity[];edges:Relationship[] }
 // Backend adapters expose a bounded neighbourhood as a snapshot, never a database driver.
 export interface GraphAdapter { snapshot():GraphSnapshot; readonly label:string }
@@ -17,6 +21,9 @@ const whirlpool={name:'NASA · M 51',url:'https://science.nasa.gov/mission/hubbl
 
 @Injectable({providedIn:'root'})
 class LocalGraph implements GraphAdapter {
+  private readonly net=inject(NetworkStore);
+  private readonly discovery=inject(Candidates);
+  private readonly orbit=inject(OrbitalTrack);
   private readonly sky=inject(DeepSpaceCatalog);
   private readonly catalog=inject(ExoplanetsService);
   readonly label='Graphe local · sélection documentaire et catalogue chargé';
@@ -57,6 +64,68 @@ class LocalGraph implements GraphAdapter {
         entities.push({name:event,type:'Découverte',detail:p.year+' · '+p.method,source});
         edge(event,'concerne',p.name,source);
       }
+    }
+    const known=new Set(entities.map(e=>e.name));
+    const added=new Set<string>();
+    const add=(name:string,type:string,detail:string,route:string,source:Citation={name:'Déclaration locale',url:route})=>{
+      if(known.has(name))return;
+      known.add(name);entities.push({name,type,detail,source,route});
+    };
+    const connect=(from:string,label:string,to:string,source:Citation,proposed=false)=>{
+      const key=JSON.stringify([from,label,to]);
+      if(!known.has(from)||!known.has(to)||from===to||added.has(key))return;
+      added.add(key);edges.push({from,label,to,source,proposed});
+    };
+    const inventory={name:'Registre local',url:'/reseau'};
+    const site=(s:{city:string;latitude:number;longitude:number})=>'Site · '+s.city+' ('+s.latitude+', '+s.longitude+')';
+    for(const s of this.net.sites())add(site(s),'Observatoire',s.timezone,'/reseau');
+    for(const i of this.net.instruments()){
+      const name=i.name+' · '+i.id;
+      add(site(i.site),'Observatoire',i.site.timezone,'/reseau');
+      add(name,'Instrument',i.kind+' · '+i.profile,'/reseau');
+      connect(name,'appartient à',site(i.site),inventory);
+    }
+    for(const c of this.net.campaigns()){
+      const name=c.title+' · '+c.id;
+      add(name,'Campagne',c.mode,'/pilotage');
+      for(const i of this.net.instruments().filter(v=>c.gearIds?.includes(v.id)))connect(name,'prévoit',i.name+' · '+i.id,inventory);
+      for(const [k,note] of c.log.entries()){
+        if(!note.action.startsWith('Compte rendu'))continue;
+        const entry='Observation déclarée · '+c.id+' · '+note.time+'-'+k;
+        add(entry,'Observation',note.action,'/pilotage');
+        connect(entry,'appartient à',name,{name:'Carnet de campagne',url:'/pilotage'});
+      }
+    }
+    for(const d of this.net.projects.documents().filter(item=>item.kind==='Discussion')){
+      const author='Profil déclaré · '+d.method,message='Contribution · '+d.id;
+      add(author,'Chercheur','Pseudonyme local, identité non vérifiée','/projets');
+      add(message,'Discussion',d.title,'/projets');
+      connect(message,'signée par',author,{name:'Projet local',url:'/projets'});
+    }
+    for(const x of this.orbit.catalogue()){
+      const name=x.name+' · NORAD '+x.id;
+      add(name,'Satellite artificiel','Catalogue chargé ou saisi, sans confirmation télémétrique','/satellites');
+      connect(name,'orbite autour de','Terre',{name:'Catalogue local',url:'/satellites'});
+    }
+    for(const row of localPapers()){
+      const paper='Publication · '+row.source.name;
+      add(paper,'Publication',row.source.url,'/recherche',row.source);
+      connect(row.name,'étudiée dans',paper,row.source);
+    }
+    for(const n of this.discovery.stream.rows()){
+      const event='Signalement · '+n.id;
+      const source={name:n.source,url:n.url};
+      add(event,'Événement',n.type+' · '+n.title,'/evenements',source);
+      if(n.type==='Comète'||n.type==='Astéroïde')add(n.target,n.type,n.detail,'/defense',source);
+      connect(event,'concerne',n.target,source,n.source.includes('fichier'));
+    }
+    for(const c of this.discovery.list()){
+      const name='Candidat · '+c.id,idea='Hypothèse · '+c.id;
+      const local={name:'Analyse locale',url:'/decouverte'};
+      add(name,'Candidat',c.origin+' · '+c.description,'/decouverte',local);
+      add(idea,'Hypothèse',c.hypothesis,'/decouverte',local);
+      connect(name,'interprétation possible',idea,local,true);
+      for(const n of this.discovery.matches(c))connect(name,'coïncidence ±90 min','Signalement · '+n.id,local,true);
     }
     return {entities,edges};
   });

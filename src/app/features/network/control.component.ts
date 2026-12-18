@@ -54,7 +54,7 @@ import { NetworkStore, Campaign, sameSite } from './network';
         @for(c of campaigns();track c.id){
           <article class="rule stack">
             <div class="row between"><span class="tag">{{ c.mode }}</span><small>{{ stamp(c.at) }} UTC · {{ c.site.city }} · {{ projectName(c.project) }}</small></div>
-            <h3>{{ c.title }}</h3><small>{{ c.gear.join(' / ')||'Sans instrument réservé' }}</small>
+            <h3>{{ c.title }}</h3>@if(c.durationMinutes){<small>{{ c.durationMinutes }} min · réservation locale</small>}<small>{{ c.gear.join(' / ')||'Sans instrument réservé' }}</small>
             @for(g of c.goals;track $index;let index=$index){
               <label class="row"><input type="checkbox" [checked]="g.done" (change)="net.toggle(c,index)">{{ g.name }}</label>
             }

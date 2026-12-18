@@ -1,3 +1,5 @@
+import { CandidatesComponent } from './candidates.component';
+import { Candidates } from './candidates';
 import { Component, inject, signal } from '@angular/core';
 import { SpaceWeatherService } from '../space-weather/space-weather.service';
 import { DiscoveryEngine, DiscoveryReportGenerator, Report } from './analysis';
@@ -6,10 +8,10 @@ import { ArchiveComponent } from '../../shared/archive.component';
 import { DocumentInput } from '../../core/workspace';
 
 @Component({
-  imports:[SeriesComponent,ArchiveComponent],
+  imports:[CandidatesComponent,SeriesComponent,ArchiveComponent],
   template:`
     <main class="module stack">
-      <header><p class="kicker">Analyse exploratoire · traitement dans cet onglet</p><h1>Scientific Discovery</h1></header>
+      <header><p class="kicker">Analyse exploratoire · traitement dans cet onglet</p><h1>Détection de candidats</h1></header>
       <div class="split">
         <article class="panel stack">
           <h2>Courbe de lumière</h2>
@@ -27,6 +29,7 @@ import { DocumentInput } from '../../core/workspace';
         </article>
       </div>
       @if(problem()){<p class="error" role="alert">{{ problem() }}</p>}
+      <app-candidates/>
       @if(result();as r){
         <article class="panel stack">
           <div class="row between"><h2>{{ r.input.source }}</h2><button (click)="reference.set(r)">Conserver comme référence</button></div>
@@ -52,7 +55,8 @@ import { DocumentInput } from '../../core/workspace';
           <button class="primary" (click)="reports.download(r,reference(),hypothesis())">Exporter le rapport et les entrées JSON</button>
           <app-archive [capture]="capture"/>
           <small>Le rapport, la référence et la note restent en mémoire jusqu’au rechargement de l’application. Le résumé est accessible à l’assistant local.</small>
-          <button [disabled]="busy()" (click)="reports.clear();problem.set('')">Effacer l’analyse et la référence</button>
+          <button [disabled]="busy()" (click)="reports.clear();problem.set('')">Fermer l’analyse et sa référence</button>
+          <small>Les dossiers et candidats restent disponibles dans cet onglet jusqu’au rechargement, dans la limite de l’historique.</small>
         </article>
       }
     </main>`
@@ -74,7 +78,9 @@ export class DiscoveryComponent{
   };
   constructor(){this.weather.refreshKp();}
   stamp(t:number){return new Date(t).toISOString();}
-  private commit(report:Report){
+  private readonly candidates=inject(Candidates);
+  private commit(report:Report,raw?:string){
+    this.candidates.index(report,raw);
     this.reports.publishLocal(report);this.problem.set('');
   }
   async read(file?:File|null){
@@ -82,7 +88,8 @@ export class DiscoveryComponent{
     this.busy.set(true);
     try{
       if(file.size>2*1024*1024)throw new Error('Le fichier dépasse 2 Mio.');
-      this.commit(this.engine.analyze(this.engine.quality.parse(await file.text(),file.name)));
+      const text=await file.text();
+      this.commit(this.engine.analyze(this.engine.quality.parse(text,file.name)),text);
     }catch(e){this.problem.set((e instanceof Error?e.message:'Fichier illisible.')+' Le dernier rapport réussi reste affiché.');}
     finally{this.busy.set(false);}
   }

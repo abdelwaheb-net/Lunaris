@@ -1,3 +1,4 @@
+import { Provenance } from '../../core/provenance';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { normalize } from '../../core/body-facts';
 import { record, save, stored } from '../../core/remote';
@@ -29,6 +30,7 @@ function history():Report[]{
 
 @Injectable({providedIn:'root'})
 export class ResearchEngine{
+  private readonly provenance=inject(Provenance);
   readonly db=inject(ExoplanetsService);
   private readonly agents=inject(AiAgentRegistry);
   private readonly tools=inject(ToolExecutionManager);
@@ -117,6 +119,9 @@ export class ResearchEngine{
       }
       const citations=[...new Map(sections.flatMap(s=>s.sources??[]).map(c=>[c.url,c] as const)).values()];
       const report:Report={created,context,question,objectives,host,sections,citations,flags,limits,conclusion,inputs};
+      this.provenance.capture({domain:'Recherche',title:question,revision:'research-7.1',inputs,parameters:{host,created,context},
+        method:'Revue des données et des références disponibles',steps:objectives,sources:citations.map(s=>s.url),
+        result:{sections,flags,conclusion},limits:limits.join(' · ')||'Revue exploratoire, validation scientifique nécessaire.'});
       this.current.set(report);this.reports.update(list=>[report,...list].slice(0,12));
       if(!save('research-history',this.reports()))this.message.set('Historique temporaire. Exportez le rapport.');
     }catch(e){this.message.set(control.signal.aborted?'Recherche annulée.':e instanceof Error?e.message:'Recherche indisponible.');}

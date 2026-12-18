@@ -1,4 +1,5 @@
-import { Injectable, InjectionToken, computed, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import { Provenance } from '../../core/provenance';
 import { record, save, stored } from '../../core/remote';
 import { exportJson } from '../../core/research-state';
 import { objects } from '../deep-space/objects';
@@ -30,6 +31,36 @@ function rows(value:unknown):Classification[]{return Array.isArray(value)?value.
 
 @Injectable()
 export class Contributions{
+  private readonly audit=inject(Provenance);
+  readonly gateway=inject(REVIEWS,{optional:true});
+  readonly pending=signal(false);
+  readonly reviews=signal<Record<string,Review>>({});
+  readonly submitted=signal<Record<string,string>>({});
+  readonly reviewed=computed(()=>Object.values(this.reviews()).filter(r=>r.decision==='accepted').length);
+  readonly progress=computed(()=>new Set(this.local().map(v=>v.target)).size);
+  async request(item:Classification){
+    if(!this.gateway||this.pending()||!this.local().includes(item))return;
+    let id=this.submitted()[item.id];
+    if(!id&&!window.confirm('Envoyer la classification de '+item.target+' avec pseudonyme, dates, URL du champ et justification au responsable scientifique configuré ?'))return;
+    this.pending.set(true);
+    try{
+      if(!id){
+        id=(await this.gateway.submit(item,AbortSignal.timeout(15000))).id;
+        if(typeof id!=='string'||!id.trim()||id.length>180)throw new Error();
+        this.submitted.update(m=>({...m,[item.id]:id}));
+        this.audit.log('Classification','Avis transmis avec accord · '+item.id);
+      }
+      const decisions=await this.gateway.results(id,AbortSignal.timeout(15000));
+      if(!decisions.length){this.status.set('En attente de relecture par le responsable.');return;}
+      const r=decisions[0];
+      if(decisions.length!==1||r.classificationId!==id||!['accepted','rejected'].includes(r.decision)||
+        !r.reviewer.trim()||!r.justification.trim()||!Number.isSafeInteger(r.at)||r.at<item.submitted||r.at>Date.now()+60000)throw new Error();
+      this.reviews.update(m=>({...m,[item.id]:r}));
+      this.status.set('Décision reçue du service de revue.');
+      this.audit.log('Classification','Décision reçue · '+item.id);
+    }catch{this.status.set('Service indisponible ou décision non vérifiable. Vérifiez la réception avant de renvoyer.');}
+    finally{this.pending.set(false);}
+  }
   readonly local=signal(rows(stored('classifications')));
   readonly partner=signal<Classification[]>([]);
   readonly status=signal('');
@@ -49,6 +80,9 @@ export class Contributions{
       submitted:Date.now(),viewed:this.viewed,target:this.selected().name,image:this.image(),
       note:note.trim(),label,author:author.trim()||'Anonyme'};
     if(!valid(item)||!note.trim()){this.status.set('Vérifiez la disponibilité de l’image et votre justification.');return;}
+    this.audit.capture({domain:'Science participative',title:item.target,revision:item.method,method:'Lecture visuelle du champ DSS2',
+      inputs:{image:item.image,viewed:item.viewed},parameters:{labels:morphologies},steps:['Examen du champ','Justification humaine'],
+      sources:[item.image],result:item,limits:'Avis personnel, image non archivée, origine non authentifiée.'});
     this.local.update(list=>[item,...list]);
     this.status.set(save('classifications',this.local())?'Avis enregistré sur cet appareil.':'Stockage temporaire, export recommandé.');
   }

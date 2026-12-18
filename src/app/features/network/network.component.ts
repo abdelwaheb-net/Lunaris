@@ -4,10 +4,10 @@ import { FeedStatusComponent } from '../../shared/feed-status.component';
 import { InstrumentTelemetry, NetworkStore } from './network';
 
 @Component({
-  imports:[RouterLink,FeedStatusComponent],providers:[InstrumentTelemetry],
+  imports:[RouterLink,FeedStatusComponent],
   template:`
     <main class="module stack">
-      <header><p class="kicker">Observatory Network · registre local</p><h1>Réseau d’observatoires</h1>
+      <header><p class="kicker">Global Observatory Mesh · registre local</p><h1>Réseau d’observatoires</h1>
         <p>Choisissez la localisation dans la barre supérieure puis enregistrez le site. Le site actif pilote les calculs de Lunaris.</p></header>
       <section class="panel stack">
         <div class="row between"><h2>{{ net.site().city }} · {{ net.site().timezone }}</h2>
@@ -15,7 +15,7 @@ import { InstrumentTelemetry, NetworkStore } from './network';
         <div class="grid">@for(p of net.sites();track $index){
           <button [attr.aria-pressed]="p===net.site()" (click)="net.site.set(p)">{{ p.city }} · {{ p.latitude.toFixed(4) }}°, {{ p.longitude.toFixed(4) }}°</button>
         }</div>
-        <div class="row"><a routerLink="/reglages">Coordonnées et préférences →</a><a routerLink="/communaute">Historique et carnet photo →</a></div>
+        <div class="row"><a class="btn primary" routerLink="/coordination">Coordonner les sites →</a><a routerLink="/reglages">Coordonnées et préférences →</a><a routerLink="/communaute">Historique et carnet photo →</a></div>
       </section>
       <div class="split">
         <article class="panel stack">

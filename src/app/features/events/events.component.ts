@@ -1,3 +1,4 @@
+import { StreamComponent } from './stream.component';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Temporal } from '@js-temporal/polyfill';
@@ -8,13 +9,14 @@ import { CalendarEntry, EventDetectionService, EventVisibilityCalculator, kinds 
 import { FeedStatusComponent } from '../../shared/feed-status.component';
 
 @Component({
-  imports:[RouterLink,FeedStatusComponent],providers:[EventDetectionService,EventVisibilityCalculator],
+  imports:[StreamComponent,RouterLink,FeedStatusComponent],providers:[EventDetectionService,EventVisibilityCalculator],
   template:`
     <main class="module stack">
       <div><p class="kicker">Calendrier · {{ time.place().city }} · {{ time.place().timezone }}</p><h1>Événements astronomiques</h1>
         <p>31 jours à partir de la date choisie. Changez la ville dans l’en-tête pour recalculer les circonstances locales.</p>
       </div>
-      <div class="panel grid">
+      <app-cosmic-stream/>
+      <h2>Calendrier local</h2><div class="panel grid">
         <label>À partir du<input type="date" #start min="1900-01-01" max="2100-12-31" [value]="date()" (change)="date.set(start.value)"/></label>
         <label>Type<select #kind (change)="type.set(kind.value)"><option value="">Tous</option>
           @for(k of kinds;track k){<option>{{ k }}</option>}</select></label>

@@ -1,3 +1,4 @@
+import { Provenance } from '../../core/provenance';
 import { registry } from '../../core/registry';
 import { OrbitalTrack } from '../satellites/satellites.service';
 import { Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
@@ -31,7 +32,11 @@ import { CosmicEntityService } from '../graph/cosmic-graph';
         }
         @if(entities().length){<p class="kicker">Catalogue chargé</p>}
         @for(e of entities();track e.name){
-          <a routerLink="/connaissances" [queryParams]="{objet:e.name}" (click)="dismiss.emit()">{{ e.name }}<small>{{ e.type }}</small></a>
+          <a routerLink="/connaissances" [queryParams]="{objet:e.name}" [skipLocationChange]="e.source.url.startsWith('/')" (click)="dismiss.emit()">{{ e.name }}<small>{{ e.type }}</small></a>
+        }
+        @if(runs().length){<p class="kicker">Dossiers de cet onglet</p>}
+        @for(r of runs();track r.id){
+          <a routerLink="/provenance" [queryParams]="{dossier:r.id}" (click)="dismiss.emit()">{{ r.title }} <small>{{ r.domain }}</small></a>
         }
         @if(projects().length){<p class="kicker">Projets locaux</p>}
         @for(p of projects();track p.id){
@@ -41,7 +46,7 @@ import { CosmicEntityService } from '../graph/cosmic-graph';
         @for(d of docs();track d.id){
           <a routerLink="/projets" [queryParams]="{projet:d.project,ressource:d.id}" (click)="dismiss.emit()">{{ d.title }}<small>{{ d.kind }} · v{{ d.version }}</small></a>
         }
-        @if(!routes().length&&!feeds().length&&!satellites().length&&!entities().length&&!projects().length&&!docs().length){<p role="status">Aucune correspondance locale.</p>}
+        @if(!runs().length&&!routes().length&&!feeds().length&&!satellites().length&&!entities().length&&!projects().length&&!docs().length){<p role="status">Aucune correspondance locale.</p>}
       </div>
       <small>Entrée ouvre le premier résultat. Tab parcourt les liens.</small>
     </div>`,
@@ -69,6 +74,8 @@ export class LookupComponent{
   readonly satellites=computed(()=>this.term()?this.track.catalogue().filter(o=>normalize(o.name+' '+o.id).includes(this.term())).slice(0,8):[]);
   readonly feeds=computed(()=>this.term()?registry.filter(r=>normalize(r.slice(0,4).join(' ')).includes(this.term())).slice(0,7):[]);
   readonly entities=computed(()=>this.term()?this.graph.search(this.term(),'').slice(0,12):[]);
+  private readonly audit=inject(Provenance);
+  readonly runs=computed(()=>this.term()?this.audit.entries().filter(r=>normalize(r.domain+' '+r.title).includes(this.term())).slice(0,8):[]);
   readonly projects=computed(()=>this.workspace.projects().filter(p=>normalize(p.name).includes(this.term())).slice(0,8));
   readonly docs=computed(()=>this.term()?this.workspace.documents().filter(d=>normalize(d.title).includes(this.term())).slice(0,8):[]);
   constructor(){afterNextRender(()=>this.field().nativeElement.focus());}

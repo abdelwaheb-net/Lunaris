@@ -1,3 +1,5 @@
+import { PulseComponent } from './pulse.component';
+import { Provenance } from '../../core/provenance';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { navigation } from '../../core/navigation';
@@ -16,20 +18,20 @@ import { SpaceWeatherService } from '../space-weather/space-weather.service';
 import { Environment } from '../space-weather/environment';
 import { Briefing } from '../intelligence/briefing';
 
-const widgets=['Planisphère','Chronologie','Sources','Activité'];
+const widgets=['Réseau','Planisphère','Chronologie','Sources','Activité'];
 function preference(key:string,options:readonly string[],defaults:string[]){
   const list=stored(key);
   return Array.isArray(list)?options.filter(x=>list.includes(x)):defaults;
 }
 
 @Component({
-  imports:[RouterLink,EarthMapComponent],
+  imports:[PulseComponent,RouterLink,EarthMapComponent],
   template:`
   <main class="module stack command">
     <header>
       <div class="row between">
-        <div><p class="kicker">Universal Command Center · The Connected Space Ecosystem</p>
-          <h1>Centre de commande</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
+        <div><p class="kicker">Lunaris 7.0 · The Autonomous Universe Network</p>
+          <h1>Centre de contrôle du réseau</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
         <div class="row">
           <button (click)="settings.set(!settings())" [attr.aria-expanded]="settings()">Personnaliser</button>
           <a routerLink="/astronomie" class="btn primary">Tableau astronomique ↗</a>
@@ -48,6 +50,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
         @if(temporary()){<small>Configuration temporaire dans cet onglet.</small>}
       </section>
     }
+    @if(show('Réseau')){<app-pulse/>}
     <section class="metrics">
       <a class="panel" routerLink="/meteo"><span>Activité solaire · GOES</span>
         @if(weather.flares.data()?.[0];as flare){<b>{{ flare.title }}</b><small>{{ time.format(flare.time,'stamp') }}</small>}
@@ -64,7 +67,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
           <div class="row between"><h2>Terre et orbites</h2><a routerLink="/jumeau">Globe 3D ↗</a></div>
           <app-earth-map [points]="points()" [path]="sat.path()" [night]="true" [focus]="focus()"/>
           <div class="row">
-            <span class="tag">Site · rose</span><span class="tag">Point subsolaire · or</span><span class="tag">SGP4 · cyan</span>
+            <span class="tag">Site actif · rose, favoris · violet</span><span class="tag">Point subsolaire · or</span><span class="tag">SGP4 · cyan</span>
           </div>
           @if(track.orbit.data();as orbit){
             <p>{{ orbit.name }} · {{ orbit.source }} · époque {{ time.format(orbit.epoch,'stamp') }}</p>
@@ -80,7 +83,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
         <article class="panel stack">
           <div class="row between"><h2>Chronologie</h2>
             <select #kind aria-label="Filtrer la chronologie" (change)="filter.set(kind.value)">
-              <option value="">Tout</option><option>Agenda</option><option>Campagnes</option><option>Travaux</option>
+              <option value="">Tout</option><option>Agenda</option><option>Campagnes</option><option>Travaux</option><option>Calculs</option>
             </select></div>
           <div class="rail">@for(e of timeline();track $index){
             <a [routerLink]="e.link"><small class="mono">{{ time.format(e.time,'stamp') }} · {{ e.category }}</small>
@@ -133,6 +136,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
   `]
 })
 export class CommandComponent{
+  private readonly provenance=inject(Provenance);
   readonly net=inject(NetworkStore);
   readonly alerts=inject(NotificationService);
   readonly log=inject(SyncLedger);
@@ -152,7 +156,7 @@ export class CommandComponent{
   readonly settings=signal(false);
   readonly temporary=signal(false);
   readonly widgets=widgets;
-  readonly visible=signal(preference('widgets6',widgets,widgets));
+  readonly visible=signal(preference('widgets7',widgets,['Réseau',...preference('widgets6',widgets.slice(1),widgets.slice(1))]));
   readonly filter=signal('');
   readonly choices=navigation.filter(r=>r.path!=='');
   readonly pinned=signal(preference('pins6',this.choices.map(r=>r.path),['jumeau','satellites','intelligence','projets','recherche']));
@@ -165,6 +169,7 @@ export class CommandComponent{
     const site=this.site(),sun=this.solar.subsolarPoint(new Date(this.time.minute())),p=this.position();
     const rows:MapPoint[]=[{coordinates:this.focus(),name:site.city,color:'#ff86af'},
       {coordinates:[sun.declination,sun.longitude],name:'Point subsolaire calculé',color:'#ffbe4a'}];
+    for(const s of this.net.sites().slice(1))rows.push({coordinates:[s.latitude,s.longitude],name:s.city+' · site déclaré',color:'#bc96ff'});
     if(p)rows.push({coordinates:p.coord,name:this.track.object().name+' · SGP4',color:'#70f9ff'});
     return rows;
   });
@@ -172,7 +177,8 @@ export class CommandComponent{
   readonly flight=computed(()=>this.net.campaigns().find(c=>c.at>=this.time.minute())?.title);
   readonly timeline=computed(()=>{
     const since=this.time.minute()-24*60*minute;
-    return [...this.net.campaigns().map(c=>({time:c.at,title:c.mode+' · '+c.title,category:'Campagnes',link:'/pilotage'})),
+    return [...this.provenance.entries().map(e=>({time:e.at,title:e.domain+' · '+e.title,category:'Calculs',link:'/provenance'})),
+      ...this.net.campaigns().map(c=>({time:c.at,title:c.mode+' · '+c.title,category:'Campagnes',link:'/pilotage'})),
       ...this.alerts.agenda().map(e=>({...e,category:'Agenda'})),
       ...this.net.projects.documents().map(d=>({time:d.created,title:d.title,category:'Travaux',link:'/projets'}))]
       .filter(e=>(!this.filter()||e.category===this.filter())&&(this.filter()||e.time>=since)).sort((a,b)=>a.time-b.time).slice(0,40);
@@ -181,7 +187,7 @@ export class CommandComponent{
   toggle(w:string,favorite:boolean){
     const group=favorite?this.pinned:this.visible;
     group.update(list=>list.includes(w)?list.filter(x=>x!==w):[...list,w]);
-    this.temporary.set(!save(favorite?'pins6':'widgets6',group()));
+    this.temporary.set(!save(favorite?'pins6':'widgets7',group()));
   }
   constructor(){this.weather.refreshKp();}
   refresh(){this.ai.refresh();this.environment.aurora();this.weather.refresh('flares');}

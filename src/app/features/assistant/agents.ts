@@ -18,6 +18,21 @@ export class AiAgentRegistry {
   private readonly research=inject(ResearchState);
 
   readonly agents:Agent[]=[
+    {name:'Astronomy Research',match:/recherche|bibliographie|catalogue|synthese/,run:async text=>{
+      const {CosmicEntityService}=await import('../graph/cosmic-graph');
+      const db=this.injector.get(CosmicEntityService);
+      const hits=db.graph.snapshot().entities.filter(e=>e.source.url.startsWith('https://')&&!e.source.name.includes('fichier déclaré')&&
+        normalize(e.name).length>=3&&(' '+text+' ').includes(' '+normalize(e.name)+' ')).slice(0,6);
+      return hits.length?{title:'Références du graphe',lines:hits.map(e=>e.name+' · '+e.detail),sources:hits.map(e=>e.source),route:'/connaissances'}:null;
+    }},
+    {name:'Satellite',match:/satellite|norad|sgp4|\biss\b/,run:async ()=>{
+      const {OrbitalTrack}=await import('../satellites/satellites.service');
+      const track=this.injector.get(OrbitalTrack),o=track.orbit.data(),p=track.at(this.context.time.minute());
+      if(!o||!p)return null;
+      return {title:o.name+' · sélection chargée',lines:[o.source+' · époque '+new Date(o.epoch).toISOString(),
+        'Estimation SGP4 · '+p.coord.map(n=>n.toFixed(3)+'°').join(' / ')+' · '+p.altitude.toFixed(1)+' km. Incertitude inconnue.'],
+        route:'/satellites',sources:[{name:'Modèle satellite.js',url:'https://github.com/shashwatak/satellite-js'}]};
+    }},
     {name:'Solar',match:/soleil|crepuscule|midi solaire/,run:t=>this.local.execute(/diametre|rayon/.test(t)?'rayon du soleil':'soleil')},
     {name:'Lunar',match:/lune|lunaire|eclipse|croissant|quartier/,run:t=>
       this.local.execute(/rouge|eclipse|phases|pourquoi|croissant|quartier/.test(t)?t:/rayon|diametre/.test(t)?'rayon lune':'phase lunaire')},
@@ -33,7 +48,7 @@ export class AiAgentRegistry {
       const obj=catalog.recognize(t);
       if(obj&&/lien|relation|satellite|associe|voisin/.test(t)){
         const {CosmicRelationshipService}=await import('../graph/cosmic-graph');
-        const links=this.injector.get(CosmicRelationshipService).neighbors(obj.name);
+        const links=this.injector.get(CosmicRelationshipService).neighbors(obj.name).filter(l=>!l.edge.proposed);
         return {title:'Relations de '+obj.name,object:obj.name,route:'/connaissances',
           lines:links.length?links.map(({edge})=>[edge.from,edge.label,edge.to].join(' ')):['Aucune relation documentée dans cet extrait.'],
           sources:[...new Map([obj.source,...links.map(l=>l.edge.source)].map(s=>[s.url,s] as const)).values()]};

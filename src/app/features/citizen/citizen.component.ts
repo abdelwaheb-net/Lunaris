@@ -7,13 +7,20 @@ import { Contributions, galaxies, morphologies } from './contributions';
   imports:[SurveyComponent,RouterLink],providers:[Contributions],
   template:`
     <main class="module stack">
-      <header><p class="kicker">Contributions locales · recherche participative</p><h1>Citizen Science</h1></header>
+      <header><p class="kicker">Contributions locales · recherche participative</p><h1>Citizen Science Universe</h1></header>
       <div class="grid">
         <article class="panel"><h2>Galaxy Zoo</h2><p>Participer à la classification de galaxies sur Zooniverse.</p>
           <a href="https://www.zooniverse.org/projects/zookeeper/galaxy-zoo" rel="noopener" target="_blank">Projet externe ↗</a></article>
         <article class="panel"><h2>Planet Hunters TESS</h2><p>Examiner des courbes de lumière du satellite TESS.</p>
           <a href="https://science.nasa.gov/citizen-science/planet-hunters-tess/" rel="noopener" target="_blank">Projet référencé par la NASA ↗</a></article>
       </div>
+      <section class="panel stack">
+        <div class="row between"><h2>Parcours de classification</h2><b>{{ db.progress() }} / {{ galaxies.length }} galaxies examinées</b></div>
+        <progress [max]="galaxies.length" [value]="db.progress()"></progress>
+        <small>Une cible compte une fois, toutes échelles confondues. Les avis importés ne modifient pas la progression.</small>
+        @if(db.gateway){<small>{{ db.reviewed() }} contributions acceptées par le service dans cette session.</small>}
+        @else {<small>Revue scientifique non configurée · aucune réputation certifiée disponible.</small>}
+      </section>
       <div class="split">
         <article class="panel stack">
           <label>Champ à examiner<select #target (change)="db.ready('');db.selected.set(galaxies[+target.value]);form.reset()">
@@ -47,7 +54,10 @@ import { Contributions, galaxies, morphologies } from './contributions';
           <label>Comparer un export Lunaris<input type="file" accept=".json" #file (change)="db.compare(file.files?.item(0));file.value=''"></label>
           @if(db.partner().length){<button (click)="db.partner.set([])">Retirer les avis externes</button>}</div>
         @for(entry of db.local();track entry.id){
-          <div class="rule"><span class="tag">Non vérifié</span> {{ stamp(entry.submitted) }} · {{ entry.author }} · {{ entry.target }} · {{ entry.label }}
+          <div class="rule">@if(db.reviews()[entry.id];as review){
+              <span class="tag">{{ review.decision==='accepted'?'Accepté par le service':'Refusé par le service' }}</span>
+              <p>{{ review.reviewer }} · {{ stamp(review.at) }} · {{ review.justification }}</p>
+            } @else {<span class="tag">Non vérifié</span>@if(db.gateway){<button [disabled]="db.pending()" (click)="db.request(entry)">{{ db.submitted()[entry.id]?'Relire la décision':'Demander une revue' }}</button>}} {{ stamp(entry.submitted) }} · {{ entry.author }} · {{ entry.target }} · {{ entry.label }}
             <p>{{ entry.note }}</p><a [href]="entry.image" target="_blank" rel="noopener">Champ d’origine ↗</a></div>
         } @empty {<small>Aucune contribution locale.</small>}
         <a routerLink="/communaute">Ouvrir le carnet d’observation →</a>

@@ -14,7 +14,7 @@ export interface Instrument {
 }
 export interface Campaign {
   id:string;title:string;site:Location;project:string;mode:'Simulation'|'Observation planifiée';
-  partners?:Location[];gearIds?:string[];
+  partners?:Location[];gearIds?:string[];durationMinutes?:number;
   at:number;gear:string[];goals:{name:string;done:boolean}[];log:{time:number;action:string}[];
 }
 function entries<T>(key:string,valid:(o:Record<string,unknown>)=>boolean):T[]{
@@ -33,6 +33,7 @@ export class NetworkStore{
   readonly instruments=signal(entries<Instrument>('instruments5',v=>typeof v['name']==='string'&&typeof v['updated']==='number'));
   readonly campaigns=signal(entries<Campaign>('campaigns5',v=>typeof v['title']==='string'&&typeof v['at']==='number'&&
     Array.isArray(v['goals'])&&v['goals'].every(g=>record(g)&&typeof g['name']==='string'&&typeof g['done']==='boolean')&&
+    (v['durationMinutes']===undefined||typeof v['durationMinutes']==='number'&&v['durationMinutes']>0&&v['durationMinutes']<=1440)&&
     (v['partners']===undefined||Array.isArray(v['partners'])&&v['partners'].every(validPlace))&&
     (v['gearIds']===undefined||Array.isArray(v['gearIds']))&&
     Array.isArray(v['gear'])&&Array.isArray(v['log'])&&v['log'].every(e=>record(e)&&typeof e['time']==='number'&&typeof e['action']==='string')));
@@ -48,13 +49,28 @@ export class NetworkStore{
   mark(item:Instrument,status:string){
     this.instruments.update(list=>list.map(i=>item.id===i.id?{...i,status,updated:Date.now()}:i));this.persist();
   }
+  reserved(id:string,at:number,minutes:number){
+    return this.campaigns().some(c=>c.mode==='Observation planifiée'&&c.gearIds?.includes(id)&&
+      at<c.at+(c.durationMinutes??1)*60000&&c.at<at+minutes*60000);
+  }
+  schedule(target:string,at:number,minutes:number,ids:string[],notes:string){
+    const devices=this.instruments().filter(i=>ids.includes(i.id)&&i.status==='Disponible'&&!this.reserved(i.id,at,minutes));
+    if(at<=Date.now()||!devices.length||devices.length!==ids.length)return false;
+    const [first,...rest]=devices;
+    const item:Campaign={id:identifier(),title:'Campagne coordonnée · '+target,at,site:first.site,partners:rest.map(i=>i.site),
+      durationMinutes:minutes,gearIds:ids,gear:devices.map(i=>i.site.city+' · '+i.name),project:this.projects.active()?.id??'',
+      mode:'Observation planifiée',goals:devices.map(i=>({name:i.site.city+' · Observer '+target,done:false})),
+      log:[{time:Date.now(),action:'Proposition acceptée localement · '+notes}]};
+    this.campaigns.update(list=>[...list,item].sort((a,b)=>a.at-b.at));
+    this.persist();return true;
+  }
   create(title:string,when:string,goals:string,virtual:boolean,ids:string[],project:string,partners:Location[]){
     try{
       const at=this.planner.time.parse(when);
       const tasks=goals.split('\n').map(s=>s.trim()).filter(Boolean).map(name=>({name,done:false}));
       const devices=this.here().filter(i=>ids.includes(i.id)&&i.status==='Disponible');
       if(!tasks.length||!title.trim()||ids.length!==devices.length)throw new Error();
-      if(!virtual&&this.campaigns().some(c=>c.mode==='Observation planifiée'&&c.at===at&&c.gearIds?.some(id=>ids.includes(id)))){
+      if(!virtual&&ids.some(id=>this.reserved(id,at,1))){
         this.message.set('Un instrument est déjà planifié à cet instant.');return null;
       }
       const item:Campaign={id:identifier(),title:title.trim(),at,site:this.site(),project,partners,gearIds:ids,
@@ -86,7 +102,7 @@ export class NetworkStore{
   }
 }
 
-@Injectable()
+@Injectable({providedIn:'root'})
 export class InstrumentTelemetry {
   private readonly clock=inject(ObservationPlanner).time;
   private readonly bridge=config.telemetry?new TelemetryBridge():null;
