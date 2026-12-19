@@ -25,7 +25,7 @@ export class Provenance {
   }
   capture(run:Experiment){
     const id=identifier(),at=Date.now();
-    const payload=JSON.stringify({...run,id,at,software:'Lunaris 9.0',schema:'lunaris-run-1'});
+    const payload=JSON.stringify({...run,id,at,software:'Lunaris 10.0',schema:'lunaris-run-1'});
     const entry:Entry={id,at,title:run.title,domain:run.domain,payload};
     this.entries.update(all=>{
       const kept:Entry[]=[];let size=0;

@@ -2,6 +2,12 @@ import { Route, Routes } from '@angular/router';
 import { navigation } from './core/navigation';
 
 const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadComponent']>> = {
+  'ecosysteme': () => import('./features/universal/ecosystem.component').then(m => m.EcosystemComponent),
+  'civilisations': () => import('./features/universal/scenarios.component').then(m => m.ScenariosComponent),
+  'ressources': () => import('./features/universal/scenarios.component').then(m => m.ScenariosComponent),
+  'itineraires': () => import('./features/universal/scenarios.component').then(m => m.ScenariosComponent),
+  'depots': () => import('./features/universal/exchange.component').then(m => m.ExchangeComponent),
+  'gouvernance': () => import('./features/universal/governance.component').then(m => m.GovernanceComponent),
   'investigation': () => import('./features/investigation/center.component').then(m => m.CenterComponent),
   'agents': () => import('./features/agents/orchestrator.component').then(m => m.OrchestratorComponent),
   'simulations': () => import('./features/simulation/grid.component').then(m => m.GridComponent),

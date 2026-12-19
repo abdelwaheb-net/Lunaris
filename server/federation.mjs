@@ -1,9 +1,9 @@
 // All private queries carry the complete scope. The host, never a request body, supplies identity.
 const reply=(status,data={})=>Response.json(data,{status,headers:{'cache-control':'private, no-store','x-content-type-options':'nosniff'}});
-const kinds=['Projet','Référence','Observation','Annotation','Commentaire','Publication','Révision','Responsabilité','Avis indépendant'];
+const kinds=['Projet','Référence','Observation','Annotation','Commentaire','Publication','Révision','Responsabilité','Avis indépendant','Campagne','Protocole','Résultat','Incident'];
 const linked=['Annotation','Commentaire','Révision','Responsabilité','Avis indépendant'];
 const rights={reader:[],student:['Annotation','Commentaire'],contributor:kinds.slice(1,5),editor:[...kinds.slice(0,5),...kinds.slice(6)],owner:kinds};
-async function read(request){
+async function read(request,admin){
   if(!request.body||request.headers.get('content-type')?.split(';')[0]!=='application/json')throw new Error();
   let bytes=0;
   const chunks=[];
@@ -12,7 +12,15 @@ async function read(request){
     if(bytes>32000)throw new Error();
     chunks.push(chunk);
   }
-  const {kind,title,content,parent,consent}=JSON.parse(await new Blob(chunks).text());
+  const payload=JSON.parse(await new Blob(chunks).text());
+  if(admin){
+    const {member,role,active,prior,wasActive,consent}=payload;
+    if(consent!==true||typeof member!=='string'||!member.trim()||member.length>160||
+       !['reader','student','contributor','editor'].includes(role)||typeof active!=='boolean'||
+       typeof prior!=='string'||typeof wasActive!=='boolean')throw new Error();
+    return {member,role,active,prior,wasActive};
+  }
+  const {kind,title,content,parent,consent}=payload;
   if(consent!==true||!kinds.includes(kind)||typeof title!=='string'||!title.trim()||title.length>180||
     typeof content!=='string'||!content.trim()||content.length>6000||
     parent!==null&&(typeof parent!=='string'||!/^\d{1,18}$/.test(parent))||
@@ -23,9 +31,9 @@ export function createFederation({authenticate,consumeQuota,pool}){
   const origin=process.env.LUNARIS_ORIGIN;
   return async request=>{
     if(!origin?.startsWith('https://')||!authenticate||!consumeQuota||!pool)return reply(503);
-    const url=new URL(request.url),match=/^\/api\/federation\/([\w-]{1,64})\/([\w-]{1,64})$/.exec(url.pathname);
+    const url=new URL(request.url),match=/^\/api\/federation\/([\w-]{1,64})\/([\w-]{1,64})(\/members)?$/.exec(url.pathname);
     if(!match)return reply(404);
-    const [,org,space]=match,write=request.method==='POST';
+    const [,org,space,suffix]=match,admin=!!suffix,write=request.method==='POST';
     if(!write&&request.method!=='GET')return reply(405);
     if(url.origin!==origin||(write&&request.headers.get('origin')!==origin)||
       (request.headers.has('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin'))return reply(403);
@@ -35,14 +43,31 @@ export function createFederation({authenticate,consumeQuota,pool}){
       if(!actor?.id||(typeof actor.id!=='string'&&!Number.isSafeInteger(actor.id)))return reply(401);
       if(await consumeQuota(actor)!==true)return reply(429);
       let data;
-      if(write){try{data=await read(request);}catch{return reply(400);}}
+      if(write){try{data=await read(request,admin);}catch{return reply(400);}}
       db=await pool.connect();
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '4s'");
       const scope=[org,space,String(actor.id)];
       const membership=(await db.query(
         'SELECT a.role, s.label, s.kind FROM lunaris.access a JOIN lunaris.spaces s USING(org,space) WHERE a.org=$1 AND a.space=$2 AND a.actor=$3 AND a.active FOR SHARE OF a',scope)).rows[0];
-      const permissions=membership&&rights[membership.role];
+      if(admin){
+        if(membership?.role!=='owner'){
+          await db.query('ROLLBACK');return reply(403);
+        }
+        if(write){
+          // Only operator-provisioned, non-owner accounts in this exact space may be updated.
+          const changed=await db.query(
+            "UPDATE lunaris.access SET role=$5,active=$6 WHERE org=$1 AND space=$2 AND actor=$4 AND actor<>$3 AND role<>'owner' AND role=$7 AND active=$8 RETURNING actor",
+            [...scope,data.member,data.role,data.active,data.prior,data.wasActive]);
+          if(!changed.rows.length){await db.query('ROLLBACK');return reply(409);}
+        }
+        const members=(await db.query("SELECT actor, role, active FROM lunaris.access WHERE org=$1 AND space=$2 ORDER BY actor LIMIT 100",[org,space])).rows;
+        const action=write?JSON.stringify({action:'membership',member:data.member,role:data.role,active:data.active,prior:data.prior,wasActive:data.wasActive}):'membership-list';
+        await db.query('INSERT INTO lunaris.federation_log(org,space,actor,action,record_id) VALUES($1,$2,$3,$4,NULL)',[...scope,action]);
+        await db.query('COMMIT');
+        return reply(200,{org,space,members});
+      }
+      const permissions=membership&&Object.hasOwn(rights,membership.role)&&rights[membership.role];
       if(!permissions||(write&&!permissions.includes(data.kind))){
         await db.query('ROLLBACK');return reply(403);
       }

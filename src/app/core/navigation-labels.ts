@@ -11,6 +11,12 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
   'fr-FR': {
     sections: ['Recherche scientifique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
+      'ecosysteme':'Jumeau scientifique',
+      'civilisations':'Civilisations fictives',
+      'ressources':'Ressources planétaires',
+      'itineraires':'Missions théoriques',
+      'depots':'Dépôts scientifiques',
+      'gouvernance':'Gouvernance et incidents',
       'investigation':'Laboratoire de recherche',
       'simulateur':'Simulateur cosmique',
       'extremes':'Physique extrême',
@@ -37,7 +43,7 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
       'echange':'Sources et données',
       'ingenierie':'Ingénierie spatiale',
       'astronomie':'Tableau astronomique',
-      '':'Centre de recherche', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
+      '':'Centre de contrôle', ciel:'Observatoire du ciel', lune:'Lune', systeme:'Système solaire',
       planetarium:'Planétarium', assistant:'Intelligence universelle', meteo:'Environnement spatial', satellites:'Satellites',
       jumeau:'Jumeau Terre et espace', missions:'Missions interplanétaires', exoplanetes:'Labo exoplanètes',
       evenements:'Veille et événements', conditions:'Planifier la nuit', communaute:'Mon observatoire',
@@ -59,6 +65,12 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
   'ar-TN': {
     sections: ['المنصة','الفهارس والحسابات','الرصد','المجتمع'], map:'الخريطة المباشرة', globe:'الأرض ثلاثية الأبعاد',
     destinations: {
+      'ecosysteme':'التوأم العلمي',
+      'civilisations':'حضارات افتراضية',
+      'ressources':'الموارد الكوكبية',
+      'itineraires':'بعثات افتراضية',
+      'depots':'المستودع العلمي',
+      'gouvernance':'الحوكمة والحوادث',
       'investigation':'مختبر البحث العلمي',
       'simulateur':'المحاكي الكوني',
       'extremes':'الفيزياء القصوى',

@@ -16,6 +16,12 @@ const browser=window as Window & SpeechBrowser;
 const RecognitionCtor=browser.SpeechRecognition??browser.webkitSpeechRecognition;
 export type ViewAction='pause'|'play'|'zoom'|'out'|'reset';
 const routes:[RegExp,string][]=[
+  [/jumeau scientifique|ecosysteme/,'ecosysteme'],
+  [/civilisations?/,'civilisations'],
+  [/ressources planetaires/,'ressources'],
+  [/missions? theoriques?|itineraires?/,'itineraires'],
+  [/depots? scientifiques?/,'depots'],
+  [/gouvernance|incidents?/,'gouvernance'],
   [/investigation|laboratoire de recherche|hypotheses?|calibrer/,'investigation'],
   [/simulateur cosmique/,'simulateur'],[/centre de calcul/,'calculs'],[/modelisation/,'modelisation'],[/registre des modeles/,'modeles'],
   [/physique extreme/,'extremes'],[/physique fondamentale/,'physique'],[/mondes planetaires/,'mondes'],[/evolution galactique/,'galaxies'],

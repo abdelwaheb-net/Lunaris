@@ -1,5 +1,5 @@
 export const config = {
-  title: 'Lunaris 9.0',
+  title: 'Lunaris 10.0',
   computing: null as {label:string;models:string[]}|null,
   federation: false,
   collaboration: null as string | null,

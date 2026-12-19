@@ -1,0 +1,83 @@
+<main class="module stack">
+  <header class="hero">
+    <p class="kicker">Discovery Exchange · {{ store.space.active()?.name||'Aucun projet actif' }}</p>
+    <h1>Dépôts scientifiques</h1>
+    <p>Archives privées de cet appareil. Les statuts et les identités sont déclarés. Vérifiez les preuves et l’indépendance des relecteurs.</p>
+    <div class="row"><a routerLink="/projets">Projet et fichiers</a><a routerLink="/investigation">Laboratoire</a><a routerLink="/federation">Révision en équipe</a></div>
+  </header>
+  <p role="status">{{ store.notice() }}</p>
+  <div class="columns">
+    <div class="stack">
+      <details class="panel" [open]="!versions().length">
+        <summary>Nouveau dépôt privé</summary>
+        <form class="stack" (submit)="$event.preventDefault();create(title.value,author.value,type.value,src.value,model.value,abstract.value,protocol.value,limits.value)">
+          <label>Titre<input #title required maxlength="150"></label>
+          <label>Auteur déclaré<input #author required maxlength="100"></label>
+          <label>Nature<select #type>@for(t of ['Résultat','Protocole','Jeu de données','Modèle','Simulation'];track t){<option>{{ t }}</option>}</select></label>
+          <label>Version source<select #src><option value="">Aucune</option>
+            @for(d of sources();track d.id){<option [value]="d.id">{{ d.kind }} · {{ d.title }} · v{{ d.version }}</option>}
+          </select></label>
+          <label>Modèle de référence<select #model><option value="">Aucun</option>
+            @for(m of models;track m.id){<option [value]="m.id">{{ m.name }} · {{ m.version }}</option>}
+          </select></label>
+          <label>Résumé<textarea #abstract required rows="3" maxlength="1600"></textarea></label>
+          <label>Protocole, unités et critères de reproduction<textarea #protocol required rows="5" maxlength="4000"></textarea></label>
+          <label>Limites et droits de réutilisation<textarea #limits required rows="2" maxlength="1300"></textarea></label>
+          <button class="primary" [disabled]="store.busy()||!store.space.active()">Déposer comme hypothèse</button>
+        </form>
+      </details>
+      <section class="panel stack">
+        <h2>Versions</h2>
+        <div class="scroll stack">
+          @for(d of versions();track d.id){
+            <div class="stack rule"><b>{{ d.title }} · v{{ d.version }}</b><small>{{ d.summary.slice(0,124) }}</small>
+              <div class="row"><button [attr.aria-pressed]="left()?.doc?.id===d.id" (click)="open(d,0)">Étudier</button>
+              <button [attr.aria-pressed]="right()?.doc?.id===d.id" (click)="open(d,1)">Comparer</button></div>
+            </div>
+          }@empty{<p>Ajoutez un protocole ou référencez une version archivée dans ce projet.</p>}
+        </div>
+      </section>
+    </div>
+    <div class="stack">
+      <section [class.duo]="selected().length>1">
+        @for(e of selected();track $index){
+          <article class="panel stack">
+            <p class="kicker">{{ e.data.type }} · v{{ e.doc.version }} · {{ e.data.author }}</p>
+            <h2>{{ e.doc.title }}</h2><b>{{ stages[e.data.stage] }}</b>
+            <p>{{ e.data.abstract }}</p><h3>Réplication</h3><p>{{ e.data.protocol }}</p>
+            @if(e.data.model;as m){<a routerLink="/simulateur" [queryParams]="{model:m.id}">{{ m.name }} · {{ m.version }} →</a><small>{{ m.formula }} · {{ m.limits }}</small>}
+            @if(source(e.data.source);as d){
+              <a [routerLink]="route(d)" [queryParams]="{version:d.id}">{{ d.title }} · v{{ d.version }} →</a>
+              <small>{{ d.summary }} · {{ d.method }} · {{ d.limits }}</small>
+              @for(f of d.attachments;track $index){<a routerLink="/projets">{{ f.name }} · SHA-256 {{ f.sha256 }} ↗</a>}
+            }
+            <p class="caution">{{ e.doc.limits }}</p>
+            <h3>Note de {{ e.data.actor }}</h3><p>{{ e.data.comment }}</p>
+            @if(e.data.evidence){<a [href]="e.data.evidence" target="_blank" rel="noopener noreferrer">Preuve déclarée ↗</a>}
+            <small>{{ date(e.doc.created) }} · {{ e.doc.id }}</small>
+            @if(e.doc.parent){<small>Révision de {{ e.doc.parent }}</small>}
+            <button (click)="download(e)">Exporter avec la source JSON</button>
+            @if(federation){<button (click)="share(e)">Préparer le résumé pour un espace</button>}
+            @else{<small>Partage institutionnel non configuré.</small>}
+            @if(e===right()){<button (click)="right.set(null)">Retirer de la comparaison</button>}
+          </article>
+        }@empty{<section class="panel"><h2>Relire ou reproduire</h2><p>Ouvrez un dépôt, puis sélectionnez une seconde version pour examiner les hypothèses, les méthodes et les limites côte à côte.</p></section>}
+      </section>
+      @if(current();as entry){
+        @for(item of [entry];track item.doc.id){
+          <form class="panel stack" (submit)="$event.preventDefault();review(item,actor.value,note.value,+stage.value,proof.value)">
+            <h2>Commenter ou réviser le statut</h2>
+            <label>Contributeur déclaré<input #actor required maxlength="100"></label>
+            <label>Statut après revue<select #stage>
+              @for(s of stages;track s){<option [selected]="$index===item.data.stage" [disabled]="$index>item.data.stage+1" [value]="$index">{{ s }}</option>}
+            </select></label>
+            <label>Commentaire ou décision motivée au regard des critères<textarea #note rows="3" required maxlength="2000"></textarea></label>
+            <label>Preuve requise dès le statut reproduit<input type="url" #proof maxlength="1000" placeholder="https://"></label>
+            <small>Un commentaire seul conserve le statut. Pour modifier le contenu scientifique, déposez une nouvelle hypothèse.</small>
+            <button [disabled]="store.busy()">Enregistrer la révision</button>
+          </form>
+        }
+      }@else if(left()){<p>Pour ajouter un avis, sélectionnez la dernière version.</p>}
+    </div>
+  </div>
+</main>

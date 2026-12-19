@@ -1,3 +1,4 @@
+import { scientificSources } from '../universal/sources';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { config } from '../../core/config';
@@ -25,6 +26,15 @@ import { eventURL } from '../lab/gwosc';
           <a class="btn" [href]="portal.url" target="_blank" rel="noopener noreferrer">{{ portal.name }} ↗</a>
         }</div>
       </details>
+      <details><summary>Provenance, fraîcheur et conditions d’utilisation</summary>
+        <p>Repères de consultation. Vérifiez les conditions en vigueur pour le produit et la version utilisés.</p>
+        @for(item of catalogue;track item.name){
+          <article class="rule">
+            <b>{{ item.name }}</b><p>{{ item.method }}</p><p>{{ item.freshness }}</p><p>{{ item.terms }}</p>
+            <a [href]="item.url" target="_blank" rel="noopener noreferrer">Documentation du fournisseur ↗</a>
+          </article>
+        }
+      </details>
       <div><h3>Services de l’opérateur</h3>
         @for(service of services;track service.title){
           <div class="row rule between"><span>{{ service.title }}</span>
@@ -36,6 +46,7 @@ import { eventURL } from '../lab/gwosc';
 })
 export class IntegrationsComponent{
   private readonly bridge=inject(TELESCOPE,{optional:true});
+  readonly catalogue=scientificSources;
   readonly feeds=[
     {name:'NASA · GCN',url:'https://gcn.nasa.gov/circulars',mode:'Import de circulaires JSON à vérifier sur le portail.',route:'/evenements'},
     {name:'NASA Image and Video Library',url:'https://images.nasa.gov/',mode:'Recherche des images de mission sur demande.',route:'/missions'},
@@ -53,6 +64,8 @@ export class IntegrationsComponent{
     {name:'GWOSC · GW150914',url:eventURL,mode:'Import manuel du fichier public H1 ou L1, V2, 32 s à 4 096 Hz.',route:'/signaux'}
   ];
   readonly portals=[sources.simbad,
+    {name:'NASA ADS',url:'https://ui.adsabs.harvard.edu/'},{name:'arXiv',url:'https://arxiv.org/'},
+    {name:'OpenAlex',url:'https://openalex.org/'},
     {name:'CDS · VizieR',url:'https://vizier.cds.unistra.fr/cgi-bin/VizieR'},
     {name:'Gaia Archive',url:'https://gea.esac.esa.int/archive/'},
     {name:'MAST',url:'https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html'}

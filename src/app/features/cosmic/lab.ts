@@ -64,7 +64,7 @@ export class Lab{
 
   }
   package(r:Run){
-    return {schema:'lunaris-cosmic-1',software:'Lunaris 9.0',model:lookup(r.spec.model),constants,spec:r.spec,at:r.at,trace:r.trace,result:r.result};
+    return {schema:'lunaris-cosmic-1',software:'Lunaris 10.0',model:lookup(r.spec.model),constants,spec:r.spec,at:r.at,trace:r.trace,result:r.result};
   }
   export(r:Run){exportJson('lunaris-'+r.id,this.package(r));this.audit.log('Modélisation','Export · '+r.id);}
   archive(r:Run):DocumentInput{

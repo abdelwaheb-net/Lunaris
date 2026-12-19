@@ -6,7 +6,7 @@ import { Journal } from './journal';
   selector:'app-research-overview-nine',imports:[RouterLink],styleUrl:'./research.css',
   template:`
     <section class="hero">
-      <p class="kicker">Research Command Center · {{ j.space.active()?.name||'Espace personnel' }}</p>
+      <p class="kicker">Laboratoire de recherche · {{ j.space.active()?.name||'Espace personnel' }}</p>
       @if(j.study();as s){
         <h2>{{ s.question }}</h2>
         <p>{{ s.theories.length }} hypothèses · {{ s.agents.length }} agents · {{ s.articles.length }} notices · {{ s.slots.length }} créneaux</p>

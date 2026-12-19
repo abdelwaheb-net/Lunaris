@@ -3,8 +3,9 @@ import { stored, save } from '../../core/remote';
 
 export interface Lesson {
   id: string;
-  level: 'Débutant' | 'Intermédiaire' | 'Avancé';
-  topic: 'phase' | 'horizon' | 'orbit' | 'transit';
+  level: 'Débutant' | 'Intermédiaire' | 'Avancé' | 'Universitaire' | 'Recherche spécialisée';
+  topic: 'phase' | 'horizon' | 'orbit' | 'transit' | 'atelier';
+  source?: string;
   title: string;
   explanation: string;
   experiment: string;
@@ -76,6 +77,114 @@ export const lessons: Lesson[] = [
     question:'Si le rayon quadruple, que devient la vitesse linéaire ?',
     choices:['Elle est divisée par deux','Elle est divisée par huit','Elle quadruple'],answer:0,
     reason:'La distance à parcourir quadruple et la période est multipliée par huit. Le rapport vaut donc un demi.',link:'/systeme'
+  },
+  {
+    "id": "radiation",
+    "level": "Universitaire",
+    "topic": "atelier",
+    "title": "Astrophysique · rayonnement stellaire",
+    "explanation": "La luminosité bolométrique est donnée par L = 4πR²σT⁴ pour une étoile sphérique de température effective T en kelvins. À rayon fixé, seul le rapport de températures intervient dans le rapport des luminosités.",
+    "experiment": "Comparez deux étoiles fictives de même rayon. Enregistrez ensuite l’effet de leur luminosité sur un monde à une unité astronomique.",
+    "question": "Si la température effective double, quel est le facteur de luminosité à rayon fixé ?",
+    "choices": [
+      "2",
+      "4",
+      "16"
+    ],
+    "answer": 2,
+    "reason": "Le rapport des températures est élevé à la puissance quatre.",
+    "link": "/mondes",
+    "source": "https://astro.unl.edu/newRTs/Luminosity/Background/HR_Luminosity1.html"
+  },
+  {
+    "id": "redshift",
+    "level": "Universitaire",
+    "topic": "atelier",
+    "title": "Cosmologie · étirement des longueurs d’onde",
+    "explanation": "Dans un modèle en expansion homogène, 1 + z = λ reçue / λ émise = a réception / a émission. On néglige ici les vitesses locales et les effets gravitationnels.",
+    "experiment": "Étirez une raie fictive à 500 nm. Comparez ensuite deux histoires d’expansion dans le laboratoire.",
+    "question": "Une raie de 500 nm est reçue à 750 nm. Quel est z ?",
+    "choices": [
+      "0,5",
+      "1,5",
+      "250 nm"
+    ],
+    "answer": 0,
+    "reason": "Le rapport vaut 1,5 et on lui soustrait 1. Le décalage z est sans dimension.",
+    "link": "/chronologie",
+    "source": "https://science.nasa.gov/asset/webb/what-is-cosmological-redshift/"
+  },
+  {
+    "id": "albedo",
+    "level": "Universitaire",
+    "topic": "atelier",
+    "title": "Planétologie · énergie absorbée",
+    "explanation": "La moyenne du flux incident sur une sphère vaut S/4. Un albédo de Bond A renvoie la fraction A de cette énergie. Cette moyenne masque les écarts entre jour et nuit.",
+    "experiment": "Choisissez un albédo pour S = 1 360 W/m². Comparez deux mondes fictifs à albédo différent et discutez les limites du bilan moyen.",
+    "question": "Pour A = 0,5, quelle puissance moyenne est absorbée par mètre carré ?",
+    "choices": [
+      "680 W/m²",
+      "170 W/m²",
+      "340 W/m²"
+    ],
+    "answer": 1,
+    "reason": "Le flux absorbé vaut 1 360 × (1 − 0,5) / 4.",
+    "link": "/civilisations",
+    "source": "https://brian-rose.github.io/ClimateLaboratoryBook/courseware/insolation/"
+  },
+  {
+    "id": "residual",
+    "level": "Universitaire",
+    "topic": "atelier",
+    "title": "Analyse de données · écarts au modèle",
+    "explanation": "La racine de la moyenne des carrés des écarts (RMSE) est exprimée dans l’unité de mesure. Les grandes erreurs pèsent fortement. Des séries portant sur des intervalles différents restent difficiles à comparer.",
+    "experiment": "Modifiez le dernier des trois résidus fictifs en kelvins. Confrontez ensuite une simulation à des données compatibles et consignez les exclusions.",
+    "question": "Que vaut la RMSE de trois résidus de −2, 2 et 2 K ?",
+    "choices": [
+      "0 K",
+      "2 K",
+      "4 K"
+    ],
+    "answer": 1,
+    "reason": "La moyenne des carrés vaut 4 K². Sa racine vaut 2 K.",
+    "link": "/confrontation",
+    "source": "https://www.itl.nist.gov/div898/handbook/"
+  },
+  {
+    "id": "resolution",
+    "level": "Recherche spécialisée",
+    "topic": "atelier",
+    "title": "Simulation numérique · convergence",
+    "explanation": "Pour un schéma d’ordre deux dans son régime asymptotique, on modélise ici l’erreur dominante par C h². Un raffinement isolé ne démontre ni convergence ni validité physique.",
+    "experiment": "Consignez trois résolutions successives, l’observable, les unités, les écarts et le coût attendu dans un protocole.",
+    "question": "Quel est le rapport des erreurs prévu si le pas h est divisé par deux ?",
+    "choices": [
+      "1/4",
+      "1/2",
+      "2"
+    ],
+    "answer": 0,
+    "reason": "Le rapport vaut (h/2)² / h² = 1/4 si C reste constant et non nul.",
+    "link": "/depots",
+    "source": "https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html"
+  },
+  {
+    "id": "ai-audit",
+    "level": "Recherche spécialisée",
+    "topic": "atelier",
+    "title": "IA scientifique · indépendance des preuves",
+    "explanation": "Deux outils qui citent la même mesure partagent aussi ses erreurs possibles. Une revue doit retracer les données, rechercher des contre-exemples et consigner une décision humaine motivée.",
+    "experiment": "Demandez deux analyses. Retrouvez leurs références communes et déposez un protocole de contrôle indépendant.",
+    "question": "Quel contrôle apporte une nouvelle preuve empirique ?",
+    "choices": [
+      "Multiplier les votes",
+      "Interroger le même agent",
+      "Comparer à un jeu indépendant compatible"
+    ],
+    "answer": 2,
+    "reason": "L’indépendance des mesures, la traçabilité et le protocole comptent davantage que le nombre de réponses.",
+    "link": "/agents",
+    "source": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
   }
 ];
 
@@ -85,7 +194,9 @@ export class AcademyService {
   readonly level=signal(lessons.find(l=>l.level===this.profile)?.level??'Débutant');
   readonly recommendation=computed(()=>lessons.find(l=>l.level===this.level()&&!this.completed().includes(l.id))??
     lessons.find(l=>!this.completed().includes(l.id)));
-  readonly challenges=['Noter la phase lunaire à deux dates et comparer les fractions éclairées.',
+  readonly challenges=['Comparer deux scénarios fictifs, archiver les hypothèses et justifier les écarts.',
+    'Écrire un protocole avec des critères chiffrés puis demander une revue indépendante.',
+    'Noter la phase lunaire à deux dates et comparer les fractions éclairées.',
     'Relever une hauteur au crépuscule et la comparer à la prédiction du site.',
     'Archiver une série et discuter les sources de dispersion dans une note de recherche.'];
   private readonly prior=stored('academy-challenges');
@@ -107,6 +218,7 @@ export class AcademyService {
   readonly saved = signal(true);
   readonly correct = computed(() => this.lesson().answer === this.choice());
   readonly levels = [...new Set(lessons.map(l=>l.level))].map(level=>({level, lessons:lessons.filter(l=>l.level===level)}));
+  progress(group:Lesson[]){return group.filter(l=>this.completed().includes(l.id)).length;}
   select(lesson: Lesson) {
     this.lesson.set(lesson);
     this.choice.set(null);

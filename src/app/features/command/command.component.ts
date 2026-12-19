@@ -1,3 +1,4 @@
+import { OverviewComponent } from '../universal/overview.component';
 import { ResearchOverviewNineComponent } from '../investigation/overview.component';
 import { ConsoleComponent } from '../cosmic/console.component';
 import { PulseComponent } from './pulse.component';
@@ -27,13 +28,13 @@ function preference(key:string,options:readonly string[],defaults:string[]){
 }
 
 @Component({
-  imports:[ResearchOverviewNineComponent,ConsoleComponent,PulseComponent,RouterLink,EarthMapComponent],
+  imports:[OverviewComponent,ResearchOverviewNineComponent,ConsoleComponent,PulseComponent,RouterLink,EarthMapComponent],
   template:`
   <main class="module stack command">
     <header>
       <div class="row between">
-        <div><p class="kicker">Lunaris 9.0 · The Autonomous Scientific Intelligence</p>
-          <h1>Centre de recherche</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
+        <div><p class="kicker">Lunaris 10.0 · The Universal Intelligence Civilization</p>
+          <h1>Centre de contrôle</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
         <div class="row">
           <button (click)="settings.set(!settings())" [attr.aria-expanded]="settings()">Personnaliser</button>
           <a routerLink="/astronomie" class="btn primary">Tableau astronomique ↗</a>
@@ -52,6 +53,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
         @if(temporary()){<small>Configuration temporaire dans cet onglet.</small>}
       </section>
     }
+    <app-universal-overview/>
     @if(show('Investigations')){<app-research-overview-nine/>}
     @if(show('Expériences')){<app-experiments/>}
     @if(show('Réseau')){<app-pulse/>}

@@ -9,7 +9,7 @@ import { AcademyService, lessons } from './academy.service';
     <main class="module stack">
       @let lesson = course.lesson();
       <div class="row between">
-        <div><p class="kicker">Apprendre par l’expérience</p><h1>Lunaris Academy 2.0</h1></div>
+        <div><p class="kicker">Apprendre par l’expérience</p><h1>Académie scientifique</h1></div>
         <label>{{ course.completed().length }} / {{ lessons.length }} leçons validées
           <progress [max]="lessons.length" [value]="course.completed().length"></progress>
         </label>
@@ -28,7 +28,7 @@ import { AcademyService, lessons } from './academy.service';
       <div class="curriculum">
         <aside class="panel">
           @for (part of course.levels;track part.level) {
-            <h3 class="kicker">{{ part.level }}</h3>
+            <h3 class="kicker">{{ part.level }} · {{ course.progress(part.lessons) }} / {{ part.lessons.length }}</h3>
             @for (item of part.lessons;track item.id) {
               <button [attr.aria-pressed]="lesson===item" (click)="course.select(item)">
                 {{ course.completed().includes(item.id) ? '✓ ' : '' }}{{ item.title }}
@@ -40,6 +40,19 @@ import { AcademyService, lessons } from './academy.service';
           <div><span class="tag">{{ lesson.level }}</span><h2>{{ lesson.title }}</h2><p>{{ lesson.explanation }}</p></div>
           <div class="lab">
             @switch (lesson.topic) {
+              @case ('atelier') {
+                @if(lesson.id==='ai-audit'){
+                  <p>Pour chaque réponse, relevez la mesure initiale, le modèle, les incertitudes et la décision du relecteur.</p>
+                  <a routerLink="/ecosysteme">Retrouver les dépendances →</a>
+                }@else{
+                  @let lab = exercise();
+                  <label>{{ lab.label }} · {{ lab.value }}
+                    <input #factor type="range" min="0" max="100" [value]="slider()" (input)="slider.set(+factor.value)">
+                  </label>
+                  <p aria-live="polite">{{ lab.result }}</p>
+                }
+                @if(lesson.source;as ref){<a [href]="ref" target="_blank" rel="noopener noreferrer">Source et approfondissement ↗</a>}
+              }
               @case ('transit') {
                 <svg viewBox="0 0 420 180" role="img" aria-label="Disque stellaire uniforme partiellement masqué">
                   <circle cx="110" cy="90" r="76" fill="#ffcf84"/><circle cx="110" cy="90" [attr.r]="ratio()*0.76" fill="#131a35"/>
@@ -95,7 +108,7 @@ import { AcademyService, lessons } from './academy.service';
                 <label>Temps écoulé · {{ years() }} ans<input #t type="range" min="0" max="16" step="0.01" [value]="years()" (input)="years.set(+t.value)"/></label>
               }
             }
-            <small>Simulation pédagogique · dimensions des astres hors échelle</small>
+            @if(lesson.topic!=='atelier'){<small>Simulation pédagogique · dimensions des astres hors échelle</small>}
           </div>
           <p>{{ lesson.experiment }} <a [routerLink]="lesson.link">Explorer dans Lunaris →</a></p>
           <div class="rule"><p class="kicker">Quiz</p><h3>{{ lesson.question }}</h3>
@@ -115,6 +128,7 @@ import { AcademyService, lessons } from './academy.service';
           </div>
         </article>
       </div>
+      <div class="row"><a routerLink="/modeles">Bibliothèque des modèles</a><a routerLink="/ecosysteme">Sources et relations</a><a routerLink="/depots">Déposer un projet pratique</a></div>
       <article class="panel stack"><h2>Défis personnels · {{ course.achieved().length }} / {{ course.challenges.length }}</h2>
         @for(c of course.challenges;track c){<label class="row">
           <input type="checkbox" [checked]="course.achieved().includes(c)" (change)="course.challenge(c)">{{ c }}</label>}
@@ -141,6 +155,17 @@ export class AcademyComponent {
   readonly course = inject(AcademyService);
   readonly lessons = lessons;
   readonly next = computed(() => lessons[lessons.indexOf(this.course.lesson()) + 1]);
+  readonly slider=signal(50);
+  readonly exercise=computed(()=>{
+    const f=this.slider()/100;
+    switch(this.course.lesson().id){
+      case 'radiation':return {label:'T / T initiale',value:(1+f).toFixed(2),result:'L / L initiale = '+((1+f)**4).toFixed(3)};
+      case 'redshift':return {label:'Décalage z',value:f.toFixed(2),result:'Longueur reçue · '+(500*(1+f)).toFixed(1)+' nm'};
+      case 'albedo':return {label:'Albédo',value:f.toFixed(2),result:'Flux absorbé · '+(340*(1-f)).toFixed(1)+' W/m²'};
+      case 'residual':return {label:'Résidus (K)',value:'−2, 2, '+(10*f).toFixed(1),result:'RMSE · '+Math.sqrt((8+(10*f)**2)/3).toFixed(3)+' K'};
+      default:return {label:'Pas relatif',value:(.1+.9*f).toFixed(3),result:'Erreur relative à la référence · '+(100*(.1+.9*f)**2).toFixed(2)+' %'};
+    }
+  });
   readonly angle = signal(90);
   readonly ratio=signal(10);
   readonly light = computed(() => (1-Math.cos(this.angle()*Math.PI/180))/2);

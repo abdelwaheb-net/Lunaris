@@ -7,6 +7,7 @@ export interface Project {id:string;name:string;objective:string;created:number}
 export interface DocumentInput {
   title:string;kind:ResourceKind;summary:string;method:string;limits:string;citations:Citation[];
   data?:unknown;files?:File[];parent?:string;
+  status?:string;links?:{target:string;relation:string}[];
 }
 export interface Attachment {name:string;bytes:number;sha256:string}
 export interface DocumentInfo extends Omit<DocumentInput,'data'|'files'>{

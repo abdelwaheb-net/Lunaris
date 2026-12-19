@@ -9,7 +9,7 @@ import { planFor, synthesis } from './director';
 
 const prefix='investigation-1 · ';
 export function packageStudy(s:Study){
-  return {software:'Lunaris 9.0',algorithm,constants,study:s,plan:planFor(s),summary:synthesis(s),
+  return {software:'Lunaris 10.0',algorithm,constants,study:s,plan:planFor(s),summary:synthesis(s),
     limits:'Dossier local. Identités déclaratives. Résultats dépendants des modèles et de la grille.'};
 }
 @Injectable({providedIn:'root'})

@@ -1,0 +1,153 @@
+<main class="module stack">
+  <header class="hero">
+    <p class="kicker">Modélisation · simulation pédagogique</p><h1>{{ title }}</h1>
+    <div class="row"><a routerLink="/civilisations">Monde fictif</a><a routerLink="/ressources">Ressources</a>
+      <a routerLink="/itineraires">Missions théoriques</a><a routerLink="/ecosysteme">Jumeau →</a></div>
+  </header>
+  <div class="columns">
+    <section class="panel stack">
+      <p class="kicker">Hypothèses · {{ store.space.active()?.name||'Session personnelle' }}</p>
+      <label>Nom du scénario<input #titleField [value]="draft().title" maxlength="90" (input)="edit({title:titleField.value})"></label>
+      <label>Objectif {{ kind==='mission'?'obligatoire':'facultatif' }}<textarea #goal rows="2" maxlength="500" [value]="draft().objective" (input)="edit({objective:goal.value})"></textarea></label>
+      @if(kind==='world'){
+        <p>Population fictive. Les entrées physiques alimentent le modèle planétaire de Lunaris 8. Les règles sociales sont des conventions pédagogiques.</p>
+        @if(worldRun();as r){<button (click)="seed()">Reprendre six paramètres de {{ r.spec.name }}</button>}
+        <small>Orbite circulaire, autres paramètres planétaires aux valeurs initiales. {{ draft().origin }}</small>
+        <a routerLink="/mondes">Atelier planétaire →</a>
+      }@else if(kind==='mission'){
+        <label>Recherche de fenêtres à partir du jour UTC<input #start type="date" min="1800-01-01" max="2050-12-31" [value]="draft().start" (change)="edit({start:start.value})"></label>
+      }@else{<p>La sélection d’un site apporte uniquement du contexte documentaire. Aucune quantité ci-dessous ne provient d’une estimation de réserve.</p>}
+      <div class="duo">
+        @for(f of list;track f.key){
+          @if(kind==='world'&&f.key==='people'){<b class="wide">Hypothèses sociales et techniques</b>}
+          <label>{{ f.name }} {{ f.unit }}
+            @if(f.options;as opts){
+              <select #sel (change)="set(f.key,+sel.value)">
+                @for(opt of opts;track $index){<option [value]="$index" [selected]="$index===draft().values[f.key]">{{ opt }}</option>}
+              </select>
+            }@else{
+              <input type="number" step="any" #v [value]="draft().values[f.key]" [attr.min]="f.min" [attr.max]="f.max" (input)="set(f.key,v.valueAsNumber)">
+            }
+          </label>
+        }
+      </div>
+      @if(kind==='mission'){
+        <details>
+          <summary>Bilan au sol facultatif</summary>
+          <p>Choisissez une version du projet pour la même destination. Les sites disponibles concernent Mars et la Lune. Seule Mars est une destination du modèle héliocentrique.</p>
+          <div class="stack">@for(d of budgets();track d.id){
+            <button (click)="attach(d)" [attr.aria-pressed]="draft().surface?.id===d.id">{{ d.title }} · v{{ d.version }} · {{ d.summary }}</button>
+          }</div>
+          <a routerLink="/ressources">Modéliser une installation →</a>
+          <p role="status">{{ store.notice() }}</p>
+        </details>
+        @if(draft().surface;as ground){<button (click)="edit({surface:undefined})">Détacher {{ ground.label }}</button>}
+      }
+      <small>Calcul local à la modification. Aucun envoi extérieur.</small>
+    </section>
+    <div class="stack">
+      @if(output();as out){
+        @if(transfer();as t){
+          <article class="panel stack">
+            <div class="row between"><h2>{{ t.from.name }} → {{ t.to.name }}</h2><span class="tag">Vol simulé</span></div>
+            <svg class="map" viewBox="-155 -110 310 220" role="img" aria-label="Plan orbital relatif avec deux orbites et transfert elliptique">
+              <circle [attr.r]="t.from.r*scale()" stroke="#4dc5ff88" fill="none" stroke-width=".6"/>
+              <circle [attr.r]="t.to.r*scale()" stroke="#bf91ff99" fill="none" stroke-width=".6"/>
+              <polyline [attr.points]="path()" fill="none" stroke="#c8ffec" stroke-dasharray="3 2" stroke-width=".9"/>
+              <circle r="4" fill="#ffcf77"/>
+              @if(position();as pos){
+                <circle [attr.cx]="pos.ship.x*scale()" [attr.cy]="-pos.ship.y*scale()" r="2.8" fill="#fff"/>
+                <circle [attr.cx]="pos.origin.x*scale()" [attr.cy]="-pos.origin.y*scale()" r="3.4" fill="#4dc5ff"/>
+                <circle [attr.cx]="pos.target.x*scale()" [attr.cy]="-pos.target.y*scale()" r="3.4" fill="#bf91ff"/>
+                <line [attr.x1]="pos.origin.x*scale()" [attr.y1]="-pos.origin.y*scale()" [attr.x2]="pos.ship.x*scale()" [attr.y2]="-pos.ship.y*scale()" stroke="#4dc5ff" stroke-width=".6"/>
+              }
+            </svg>
+            <small>Bleu · {{ t.from.name }} / violet · {{ t.to.name }} / blanc · véhicule théorique. Rayon externe {{ fmt(t.extent) }} ua. Symboles hors échelle.</small>
+            <label>Vol · jour {{ fmt(out.times[progress()]) }} · délai aller {{ fmt(out.curves[0].values[progress()]) }} min
+              <input type="range" #cursor min="0" max="160" [value]="progress()" (input)="progress.set(+cursor.value)"></label>
+            <h3>Fenêtres approximatives</h3>
+            <div class="row">@for(launch of t.launches;track $index){
+              <button [attr.aria-pressed]="draft().values['window']===$index" (click)="set('window',$index)">{{ date(launch) }}</button>
+            }</div>
+            @for(stage of out.stages;track $index){<div class="row between"><span>{{ stage.label }}</span><b>{{ date(stage.at) }}</b></div>}
+            <div class="row"><a routerLink="/conception">Autres trajectoires →</a><a routerLink="/missions">Missions documentées →</a></div>
+          </article>
+        }
+        @if(out.surface;as surface){
+          <article class="panel stack">
+            <p class="kicker">Après le vol · hypothèse indépendante</p><h2>{{ draft().surface?.label }}</h2>
+            <div class="readings">
+              @for(v of surface.metrics;track $index){<div><small>{{ v[0] }}</small><strong>{{ fmt(v[1]) }} {{ v[2] }}</strong></div>}
+            </div>
+            <small>{{ surface.formula }}</small>
+            @for(n of surface.notes;track $index){<p>{{ n }}</p>}
+            <p class="caution">{{ surface.limits }}</p>
+          </article>
+        }
+        @if(out.site;as site){
+          <article class="panel stack">
+            <p class="kicker">{{ site.body }} · {{ site.kind }} · {{ site.year }}</p><h2>{{ site.site }}</h2><p>{{ site.finding }}</p>
+            @if(site.lat!==null&&site.lon!==null){
+              <svg class="map" viewBox="0 0 360 180" role="img" [attr.aria-label]="site.site+' · localisation planétographique indicative'">
+                @for(x of [30,60,90,120,150,180,210,240,270,300,330];track x){<path [attr.d]="'M'+x+' 0v180'" stroke="#536aae" opacity=".5" stroke-width=".5"/>}
+                @for(y of [30,60,90,120,150];track y){<path [attr.d]="'M0 '+y+'h360'" stroke="#536aae" opacity=".5" stroke-width=".5"/>}
+                <path d="M180 0v180M0 90h360" stroke="#6bd3ff" stroke-width=".7"/>
+                <circle [attr.cx]="180+site.lon" [attr.cy]="90-site.lat" r="8" fill="#fab76450"/>
+                <circle [attr.cx]="180+site.lon" [attr.cy]="90-site.lat" r="3" fill="#ffd086"/>
+                <text x="6" y="13" fill="white" font-size="8">90° N</text><text x="6" y="172" fill="white" font-size="8">90° S</text>
+              </svg>
+              <small>Localisation équirectangulaire · grille 30° · latitude {{ site.lat }}° · longitude {{ site.lon }}° est. Point de mesure uniquement.</small>
+            }
+            <a [href]="site.map" target="_blank" rel="noopener noreferrer">Carte ou localisation de référence ↗</a>
+          </article>
+        }
+        <article class="panel stack">
+          <h2>{{ draft().title }} · projection</h2>
+          <div class="readings">
+            @for(v of out.metrics;track $index){
+              <div><small>{{ v[0] }}</small><strong>{{ fmt(v[1]) }} {{ v[2] }}</strong>
+                @if(baseline();as b){<small>Référence · {{ fmt(b.result.metrics[$index][1]) }} {{ v[2] }}</small>}</div>
+            }
+          </div>
+          @for(note of out.notes;track $index){<small>{{ note }}</small>}
+          <div class="row">@for(series of out.curves;track series.name){
+            <button [attr.aria-pressed]="channel()===$index" (click)="channel.set($index)">{{ series.name }}</button>
+          }</div>
+          <app-science-plot [lines]="lines()" [xlabel]="out.axis" [ylabel]="out.curves[channel()].name+' · '+out.curves[channel()].unit"/>
+          <div class="row">
+            <button (click)="pin()">Garder comme référence</button>
+            @if(baseline()){<button (click)="baseline.set(null)">Retirer la référence</button>}
+          </div>
+          @if(baseline();as b){
+            <details><summary>Différences entre les hypothèses</summary>
+              @if(kind==='mission'){
+                <p>Dates UTC · {{ draft().start }} / {{ b.input.start }}</p>
+                <p>Bilans au sol · {{ draft().surface?.label||'Aucun' }} / {{ b.input.surface?.label||'Aucun' }}</p>
+              }
+              @for(f of list;track f.key){
+                @if(draft().values[f.key]!==b.input.values[f.key]){
+                  <p>{{ f.name }} · {{ f.options?.[draft().values[f.key]]??draft().values[f.key] }} / {{ f.options?.[b.input.values[f.key]]??b.input.values[f.key] }} {{ f.unit }}</p>
+                }
+              }
+            </details>
+          }
+          <p>{{ out.formula }}</p><p class="caution">{{ out.limits }}</p>
+          <div class="row">@for(ref of out.refs;track $index){<a [href]="ref.url" target="_blank" rel="noopener noreferrer">{{ ref.name }} ↗</a>}</div>
+          <div class="row">
+            <button class="primary" [disabled]="store.busy()" (click)="save()">Archiver dans le projet</button>
+            @if(parent();as doc){@if(doc.project===store.space.active()?.id){<button [disabled]="store.busy()" (click)="save(true)">Réviser v{{ doc.version }}</button>}}
+            @if(record();as rec){<button (click)="store.download(rec)">Exporter JSON</button>}
+          </div>
+        </article>
+      }@else{<p class="panel" role="alert">{{ error()||"Calcul indisponible pour ces paramètres. Vérifiez la compatibilité du modèle." }}</p>}
+      <article class="panel stack">
+        <div class="row between"><h2>Versions archivées</h2><a routerLink="/projets">Choisir un projet →</a></div>
+        <p role="status">{{ store.notice() }}</p>
+        @for(doc of saved();track doc.id){
+          <div class="row between rule"><b>{{ doc.title }} · v{{ doc.version }}</b>
+            <button (click)="open(doc,false)">Recalculer</button><button (click)="open(doc,true)">Comparer</button></div>
+        }@empty{<small>Aucun scénario de ce type dans le projet actif.</small>}
+      </article>
+    </div>
+  </div>
+</main>

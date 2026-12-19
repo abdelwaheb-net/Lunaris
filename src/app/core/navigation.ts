@@ -1,5 +1,11 @@
 export const navigation = [
-  {path:'',title:'Research Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'',title:'Universal Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'ecosysteme',title:'Scientific Digital Twin',icon:'M4 7l8 5 8-5M12 12v9M4 7l8-5 8 5v10l-8 5-8-5z'},
+  {path:'civilisations',title:'Planetary Civilizations',icon:'M3 21h18M5 18V9h4v9m3 0V3h4v15m3 0v-6h2v6'},
+  {path:'ressources',title:'Planetary Resources',icon:'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'},
+  {path:'itineraires',title:'Mission Network',icon:'M3 19C3 4 9 4 15 4m-4-3 4 3-4 4M6 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 8v11M16 14l5 5'},
+  {path:'depots',title:'Discovery Exchange',icon:'M4 9v11h16V9M2 4h20v5H2zM9 13h6'},
+  {path:'gouvernance',title:'Governance & Trust',icon:'M12 2L3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6'},
   {path:'investigation',title:'Research Laboratory',icon:'M8 3h8M10 3v7L4 20h16l-6-10V3M7 15h10'},
   {path:'simulateur',title:'Universal Cosmic Simulator',icon:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M3 8l18 8M8 3l8 18M3 16 21 8'},
   {path:'chronologie',title:'Cosmic Time Machine',icon:'M2 12h20M6 8v8m6-12v16m6-12v8'},

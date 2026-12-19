@@ -1,3 +1,4 @@
+import { MembersComponent } from '../universal/members.component';
 import { ReportHandoff } from '../investigation/handoff';
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ function valid(v:unknown,org:string,space:string):v is Space{
       typeof r['mine']==='boolean'&&(r['parent']===null||typeof r['parent']==='string'));
 }
 @Component({
-  imports:[RouterLink],
+  imports:[RouterLink,MembersComponent],
   template:`
   <main class="module stack">
     <header><p class="kicker">Global Research Federation</p><h1>Fédération scientifique</h1>
@@ -62,13 +63,16 @@ function valid(v:unknown,org:string,space:string):v is Space{
       <section class="panel stack">
         <p class="kicker">{{ room.org }} / {{ room.space }} · {{ room.kind }} · {{ profiles[room.role]||room.role }}</p>
         <h2>{{ room.label }}</h2>
+        @if(room.role==='owner'){<app-space-members [org]="room.org" [space]="room.space"/>}
+        <small>Activité accessible · {{ room.records.length }} contributions affichables, dont {{ authored() }} de ce compte. Fenêtre limitée aux 80 dernières.</small>
+        <a routerLink="/depots">Préparer une contribution depuis les dépôts →</a>
         @if(room.permissions.length){
           <form class="stack" (submit)="$event.preventDefault();post(room,kind.value,title.value,body.value,parent.value)">
             <div class="row"><label>Contribution<select #kind>@for(p of room.permissions;track p){<option>{{ p }}</option>}</select></label>
               <label>Rattachement<select #parent><option value="">Sans parent</option>
               @for(r of room.records;track r.id){<option [value]="r.id">#{{ r.id }} · {{ r.title }}</option>}</select></label></div>
-            @if(draft){<p>Résumé personnel disponible. Vérifiez le contenu et les destinataires avant publication.</p>
-              <button type="button" (click)="title.value=draft.title;body.value=draft.body">Charger le résumé dans ce formulaire</button>}
+            @if(draft;as preparedText){<p>Résumé personnel disponible. Vérifiez le contenu et les destinataires avant publication.</p>
+              <button type="button" (click)="title.value=preparedText.title;body.value=preparedText.body">Charger le résumé dans ce formulaire</button>}
             <label>Titre<input #title required maxlength="180"></label>
             <label>Texte visible par tous les membres<textarea #body required rows="4" maxlength="6000"></textarea></label>
             <small>Reliez les commentaires, annotations, révisions, responsabilités et avis au document concerné. Un avis indépendant doit concerner un autre auteur. Une publication reste interne au groupe. Vérifiez les données personnelles avant envoi.</small>
@@ -87,10 +91,13 @@ function valid(v:unknown,org:string,space:string):v is Space{
 })
 export class FederationComponent implements OnDestroy{
   readonly enabled=config.federation;
-  readonly draft=inject(ReportHandoff).take();
+  private readonly handoff=inject(ReportHandoff);
+  private readonly prepared=this.handoff.take();
+  get draft(){return this.handoff.visible(this.prepared);}
   readonly profiles:Record<string,string>={owner:'Administrateur',editor:'Chercheur',student:'Étudiant',contributor:'Contributeur',reader:'Observateur'};
   readonly current=signal<Space|null>(null);readonly message=signal('');readonly busy=signal(false);
   readonly filter=signal('');
+  readonly authored=computed(()=>this.current()?.records.filter(r=>r.mine).length??0);
   readonly visible=computed(()=>this.current()?.records.filter(r=>[r.kind,r.title,r.content].join(' ').toLowerCase().includes(this.filter().toLowerCase()))??[]);
   private readonly audit=inject(Provenance);
   readonly library=new Remote<Publication[]>();
