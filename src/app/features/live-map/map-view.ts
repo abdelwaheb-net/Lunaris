@@ -1,3 +1,4 @@
+import maplibregl from 'maplibre-gl';
 import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import { Location } from '../../models/astronomy.models';
 import { SkyFrame } from './live-ephemeris';
@@ -119,7 +120,6 @@ export async function googleView(host: MapHost, style: BaseMap): Promise<MapView
 export async function libreView(
   host: MapHost, preference: () => StyleChoice, onStyle: (style: LibreStyle, warning?: string) => void
 ): Promise<MapView> {
-  const { Map } = await import('maplibre-gl');
   host.signal.throwIfAborted();
   let choice = preference();
   let altitude = host.initial.sky.sun.altitude;
@@ -129,7 +129,7 @@ export async function libreView(
   let tileErrors = 0;
   let degraded = false;
   let revision = 0;
-  const map = new Map({
+  const map = new maplibregl.Map({
     container: host.surface, style: basemap(active),
     center: coordinates(host.initial.place), zoom: 12, minZoom: 2, maxPitch: 60,
     attributionControl: { compact: false }
