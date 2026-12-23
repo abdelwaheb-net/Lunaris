@@ -1,4 +1,7 @@
 import type { Map as LibreMap, RasterSourceSpecification, StyleSpecification } from 'maplibre-gl';
+import voyager from './styles/voyager.json';
+import positron from './styles/positron.json';
+import darkMatter from './styles/dark-matter.json';
 
 export const mapStyles = [
   { id: 'positron', title: 'Clair', detail: 'CARTO Positron' },
@@ -41,8 +44,8 @@ const osm = '© <a href="https://www.openstreetmap.org/copyright" target="_blank
 export function basemap(style: LibreStyle): StyleSpecification | string {
   if (style !== 'osm' && style !== 'satellite') {
     // Locally adapted CARTO designs. Only OpenFreeMap supplies tiles and glyphs.
-    const file = style === 'terrain' ? 'voyager' : style;
-    return new URL('map-styles/' + file + '.json', document.baseURI).href;
+    const design = style === 'positron' ? positron : style === 'dark-matter' ? darkMatter : voyager;
+    return structuredClone(design) as unknown as StyleSpecification;
   }
 
   const satellite = style === 'satellite';

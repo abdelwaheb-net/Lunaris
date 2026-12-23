@@ -10,7 +10,7 @@ type MapsWindow = Window & { gm_authFailure?: () => void };
 @Injectable()
 export class MapController {
   private readonly zone = inject(NgZone);
-  readonly provider = signal<Provider>('google');
+  readonly provider = signal<Provider>('libre');
   readonly style = signal<BaseMap>('roadmap');
   readonly mapStyles = mapStyles;
   readonly libreChoice = signal<StyleChoice>('voyager');
@@ -45,7 +45,7 @@ export class MapController {
       this.observer = new ResizeObserver(() => this.view?.resize());
       this.observer.observe(surface);
     });
-    this.switchTo('google');
+    this.switchTo('libre');
   }
 
   update(frame: SkyFrame) {
@@ -71,7 +71,7 @@ export class MapController {
     const failure = () => {
       if (signal.aborted) return;
       if (provider === 'globe') {
-        this.switchTo('google', '3D indisponible. Vérifiez la couverture, WebGL et l’API Elevation.');
+        this.switchTo('libre', '3D indisponible. Affichage avec MapLibre.');
       } else if (provider === 'google') {
         this.switchTo('libre', 'Google Maps indisponible. Affichage avec MapLibre.');
       } else {
@@ -84,7 +84,7 @@ export class MapController {
       }
     };
     this.zone.runOutsideAngular(async () => {
-      this.timeout = window.setTimeout(failure, provider === 'globe' ? 25_000 : 15_000);
+      this.timeout = window.setTimeout(failure, provider === 'google' ? 15_000 : 30_000);
       try {
         if (provider === 'google' && !await configureGoogle(signal)) {
           if (!signal.aborted) this.switchTo('libre');
@@ -118,7 +118,8 @@ export class MapController {
         if (signal.aborted) return;
         this.view = view;
         view.update(this.frame);
-      } catch {
+      } catch (error) {
+        if (!signal.aborted) console.error(`[Lunaris] Initialisation ${provider}`, error);
         failure();
       }
     });

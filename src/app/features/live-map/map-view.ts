@@ -127,6 +127,7 @@ export async function libreView(
   let active = requested;
   let styleReady = false;
   let tileErrors = 0;
+  let degraded = false;
   let revision = 0;
   const map = new Map({
     container: host.surface, style: basemap(active),
@@ -150,33 +151,45 @@ export async function libreView(
     active = next;
     styleReady = false;
     tileErrors = 0;
+    degraded = false;
     onStyle(active, warning);
     map.setStyle(basemap(active), { diff: false });
   }
 
   map.on('style.load', () => {
     styleReady = true;
-    if (active === 'terrain') addRelief(map);
-    // The astronomical layers are on the independent chart canvas. Redraw
-    // even on pause, when there will be no new clock tick to trigger a draw.
+    if (active === 'terrain') {
+      try { addRelief(map); }
+      catch (error) { console.warn('[Lunaris] Relief indisponible', error); }
+    }
     layer.draw();
     host.ready();
   });
   map.on('idle', () => { tileErrors = 0; });
   map.on('error', event => {
     if (host.signal.aborted) return;
+    console.warn('[Lunaris] MapLibre', active, event.error, event);
     const source = 'sourceId' in event ? event.sourceId : undefined;
-    if (styleReady && !source) return; // A missing glyph is not a failed map.
-    if (styleReady && 'tile' in event && ++tileErrors < 3) return;
+    // Once the style is usable, individual resource failures must not disable
+    // the map or the independent astronomical canvas.
+    if (styleReady) {
+      if (source === 'relief') return;
+      if (!source && !('tile' in event)) return;
+      if (++tileErrors >= 3 && !degraded) {
+        degraded = true;
+        onStyle(active, 'Certaines données cartographiques sont indisponibles. Changez de fond ou réessayez.');
+      }
+      return;
+    }
     const failedRevision = revision;
     queueMicrotask(() => {
-      if (host.signal.aborted || failedRevision !== revision) return;
-      if (active === 'terrain' && source === 'relief') {
-        replaceStyle('voyager', 'Relief indisponible. Affichage de Voyager.');
-      } else if (active !== 'osm') {
+      if (host.signal.aborted || failedRevision !== revision || styleReady) return;
+      if (active !== 'osm') {
         replaceStyle('osm', 'Fond indisponible. Affichage de la carte OpenStreetMap.');
       } else {
-        host.failure();
+        // The raster style itself is local. Keep the astronomical overlay
+        // usable even if the remote tile service cannot respond.
+        onStyle(active, 'Tuiles OpenStreetMap indisponibles. Les données astronomiques restent accessibles.');
       }
     });
   });
@@ -193,7 +206,7 @@ export async function libreView(
     basemap(next) {
       choice = next;
       requested = resolveStyle(choice, altitude);
-      if (requested !== active || tileErrors) replaceStyle(requested);
+      if (requested !== active || tileErrors || degraded || !styleReady) replaceStyle(requested);
     },
     update(frame) {
       altitude = frame.sky.sun.altitude;
