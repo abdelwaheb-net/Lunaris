@@ -101,3 +101,9 @@ nav a:focus-visible{outline-offset:-2px}
 .shell:dir(rtl) .category,.shell:dir(rtl) nav a,.languages [lang=ar-TN]{font-size:15px}
 .shell:dir(rtl) .signature{text-align:right}
 .shell:dir(rtl) time{direction:ltr}
+.floating-language{position:fixed;inset-inline-end:14px;top:76px;z-index:3100}
+header app-language{margin-inline-start:2px}
+@media(max-width:1150px){header{gap:7px;padding-inline:12px}header a{white-space:normal}}
+@media(max-width:705px){header time{display:none}header app-language{margin-inline-start:auto}header a{font-size:11px;overflow-wrap:anywhere}}
+@media(max-width:475px){header{gap:4px;padding-inline:6px}header a{display:none}header app-voice{margin-inline-start:auto}}
+@media(max-width:380px){header{flex-wrap:wrap}.map{padding:6px}}

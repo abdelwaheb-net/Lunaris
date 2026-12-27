@@ -16,6 +16,9 @@ const browser=window as Window & SpeechBrowser;
 const RecognitionCtor=browser.SpeechRecognition??browser.webkitSpeechRecognition;
 export type ViewAction='pause'|'play'|'zoom'|'out'|'reset';
 const routes:[RegExp,string][]=[
+  [/simulateur (du |de )?(hilal|croissant)/,'hilal/simulateur'],
+  [/carte (mondiale )?(du )?hilal/,'hilal/carte'],
+  [/hilal|croissant lunaire/,'hilal'],
   [/jumeau scientifique|ecosysteme/,'ecosysteme'],
   [/civilisations?/,'civilisations'],
   [/ressources planetaires/,'ressources'],
@@ -28,7 +31,7 @@ const routes:[RegExp,string][]=[
   [/espace.temps/,'espace-temps'],[/mesures et modeles/,'confrontation'],[/immersion/,'immersion'],
   [/agents/,'agents'],[/provenance|tracabilite/,'provenance'],[/federation/,'federation'],
   [/coordination|coordonner/,'coordination'],[/simulations?/,'simulations'],[/candidats/,'decouverte'],
-  [/centre de commande/,''],[/tableau astronomique/,'astronomie'],[/revue de mission/,'intelligence'],
+  [/centre de commande|centre de controle/,'commande'],[/tableau astronomique/,'astronomie'],[/revue de mission/,'intelligence'],
   [/ingenierie/,'ingenierie'],[/atelier orbital/,'operations'],[/sources et donnees/,'echange'],
   [/centre de recherche/,'recherche'],[/reseau|observatoires/,'reseau'],[/laboratoire|astrod(a|e)ta/,'donnees'],
   [/imagerie|astroimage/,'imagerie'],[/analyse des signaux/,'signaux'],[/projets/,'projets'],[/campagne|suivi des missions/,'pilotage'],

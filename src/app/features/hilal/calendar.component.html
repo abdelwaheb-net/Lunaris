@@ -49,6 +49,7 @@
             <h3>2 · {{t('Prévision locale','Local forecast','التوقع المحلي')}}</h3>
             @if(m.first;as first){
               <a routerLink="/hilal" (click)="h.setDate(first.date)">{{ui.date(first.date)}} · {{h.rating(first.results[h.model()].rating)}} ↗</a>
+              <a class="btn primary" routerLink="/hilal/simulateur" (click)="h.setDate(first.date);h.prepareSimulation()">{{ui.label('Hilal simulator')}}</a>
               @if(m.unaided;as easy){
                 <p>{{t('Œil nu favorable','Favorable for unaided sighting','فرصة ملائمة بالعين المجردة')}} · {{ui.date(easy.date)}}</p>
               }

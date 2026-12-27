@@ -7,7 +7,7 @@
   @let calendar=page==='calendrier';
   <header class="row between">
     <div>
-      <p class="kicker" lang="en">Lunaris 11.0 · Crescent Intelligence</p>
+      <p class="kicker" lang="en">Lunaris 11.2 · Crescent Intelligence</p>
       <h1>{{title(path)}}</h1>
       <p>{{place.city}} · {{place.country}} · <bdi>{{place.timezone}}</bdi> ·
         <bdi>{{ui.angle(place.latitude,3)}} / {{ui.angle(place.longitude,3)}}</bdi></p>
@@ -40,10 +40,9 @@
     </div>
     @if(calendar){
       @defer (on immediate) { <app-crescent-calendar [gregorian]="path==='calendrier'"/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
+    } @else if(page==='carte'){
+      @defer (on immediate) { <app-crescent-map/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
     } @else {
-      @if(page==='carte'){
-        @defer (on immediate) { <app-crescent-map/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
-      }
       @if(page==='prochaine'){
         <section class="panel">
           <h2>{{t('Prochaines soirées possibles','Next possible evenings','الأمسيات المحتملة القادمة')}}</h2>
@@ -69,7 +68,8 @@
           }
           <div class="row">
             @if(page!=='assistant'){<a class="btn primary" routerLink="/hilal/assistant">{{title('hilal/assistant')}}</a>}
-            @if(page!=='carte'){<a class="btn" routerLink="/hilal/carte">{{title('hilal/carte')}}</a>}
+            <a class="btn" routerLink="/hilal/carte">{{title('hilal/carte')}}</a>
+            <a class="btn primary" routerLink="/hilal/simulateur" (click)="h.prepareSimulation()">{{title('hilal/simulateur')}}</a>
             @if(page!=='prochaine'){<a routerLink="/hilal/prochaine">{{title('hilal/prochaine')}}</a>}
           </div>
         </div>
@@ -117,7 +117,7 @@
         </section>
       }
       @if(page==='modeles' || expert){<app-hilal-comparison/>}
-      @if(h.level()!=='beginner' || page==='conditions' || page==='carte'){
+      @if(h.level()!=='beginner' || page==='conditions'){
         <section class="panel">
           <h2>{{t('Géométrie du soir','Evening geometry','هندسة الرصد المسائي')}}</h2>
           <div class="grid metrics">

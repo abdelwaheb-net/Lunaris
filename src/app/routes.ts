@@ -31,6 +31,7 @@ const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadCo
   'hilal/prochaine': loadHilal,
   'hilal/carte': loadHilal,
   'hilal/assistant': loadHilal,
+  'hilal/simulateur': () => import('./features/hilal/simulator.component').then(m => m.SimulatorComponent),
   'hilal/conditions': loadHilal,
   'hilal/calendrier': loadHilal,
   'hilal/historique': loadHilal,

@@ -1,6 +1,7 @@
 import { Injectable, effect, signal } from '@angular/core';
 import { Preferences, prayerMethods } from '../models/platform';
 import { record, save, stored } from './remote';
+import { languages } from './locales';
 
 const defaults: Preferences = {
   expertise: 'beginner', appearance: 'night', crescentModel: 'Yallop',
@@ -16,7 +17,7 @@ function restore(): Preferences {
   const choices = {
     expertise: ['beginner','intermediate','expert'], appearance: ['night','contrast'],
     crescentModel: ['Yallop','Odeh','SAAO','Istanbul'],
-    locale: ['fr-FR','en-GB','ar-TN'], units: ['km','mi'], method: [...Object.keys(prayerMethods),'custom'],
+    locale: languages.map(([id])=>id), units: ['km','mi'], method: [...Object.keys(prayerMethods),'custom'],
     polar: ['none','angle','half','seventh'], shadow: [1,2], darkness: [-6,-12,-18]
   };
   for (const [key, values] of Object.entries(choices)) {

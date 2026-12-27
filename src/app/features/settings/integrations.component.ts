@@ -5,46 +5,58 @@ import { config } from '../../core/config';
 import { sources } from '../../core/science-data';
 import { TELESCOPE } from '../community/programs';
 import { eventURL } from '../lab/gwosc';
+import { LunarisText } from '../../core/lunaris-text';
 
 @Component({
   selector:'app-integrations',imports:[RouterLink],
   template:`
     <section class="panel stack">
-      <div class="row between"><h2>Sources et intégrations</h2><a routerLink="/echange">Journal des chargements →</a></div>
-      <p>Les modes d’accès indiquent la configuration de cette installation. Chaque module signale les erreurs lors de la récupération des données.</p>
+      <div class="row between"><h2>{{l('Data sources')}}</h2><a routerLink="/echange">{{ui.labels()['echange']}} ↗</a></div>
+      @if(ui.index()===0){<p>Les modes d’accès indiquent la configuration de cette installation. Chaque module signale les erreurs lors de la récupération des données.</p>}
       <div class="grid">
         @for(feed of feeds;track feed.name){
           <article class="rule">
             <a [href]="feed.url" target="_blank" rel="noopener noreferrer">{{ feed.name }} ↗</a>
-            <p>{{ feed.mode }}</p><a [routerLink]="feed.route">Ouvrir le module →</a>
+            @if(ui.index()===0){<p>{{ feed.mode }}</p>}
+            @else {<details><summary>{{l('Original notes')}} · FR</summary><p dir="ltr" lang="fr">{{feed.mode}}</p></details>}
+            <a [routerLink]="feed.route">{{ui.labels()[feed.route.slice(1)]}} ↗</a>
           </article>
         }
       </div>
-      <details><summary>Catalogues externes à consulter manuellement</summary>
-        <p>Ouvrez le portail pour effectuer vos recherches. Importez les données autorisées dans les formats pris en charge ou conservez une référence dans un projet.</p>
+      <details><summary>{{l('External catalogues')}}</summary>
+        @if(ui.index()===0){<p>Ouvrez le portail pour effectuer vos recherches. Importez les données autorisées dans les formats pris en charge ou conservez une référence dans un projet.</p>}
         <div class="row">@for(portal of portals;track portal.url){
           <a class="btn" [href]="portal.url" target="_blank" rel="noopener noreferrer">{{ portal.name }} ↗</a>
         }</div>
       </details>
-      <details><summary>Provenance, fraîcheur et conditions d’utilisation</summary>
-        <p>Repères de consultation. Vérifiez les conditions en vigueur pour le produit et la version utilisés.</p>
+      <details><summary>{{l('Provider documentation')}}</summary>
+        @if(ui.index()===0){<p>Repères de consultation. Vérifiez les conditions en vigueur pour le produit et la version utilisés.</p>}
         @for(item of catalogue;track item.name){
           <article class="rule">
-            <b>{{ item.name }}</b><p>{{ item.method }}</p><p>{{ item.freshness }}</p><p>{{ item.terms }}</p>
-            <a [href]="item.url" target="_blank" rel="noopener noreferrer">Documentation du fournisseur ↗</a>
+            <b>{{ item.name }}</b>
+            <details [open]="ui.index()===0"><summary>{{l('Original notes')}} · FR</summary>
+              <div lang="fr" dir="ltr"><p>{{ item.method }}</p><p>{{ item.freshness }}</p><p>{{ item.terms }}</p></div>
+            </details>
+            <a [href]="item.url" target="_blank" rel="noopener noreferrer">{{l('Provider documentation')}} ↗</a>
           </article>
         }
       </details>
-      <div><h3>Services de l’opérateur</h3>
+      <div><h3>{{l('Service status')}}</h3>
         @for(service of services;track service.title){
-          <div class="row rule between"><span>{{ service.title }}</span>
-            <span class="tag">{{ service.enabled?'Configuré · accès à vérifier':'Non configuré' }}</span></div>
+          <div class="row rule between"><span>{{ ui.index()===0?service.title:serviceNames()[$index] }}</span>
+            <span class="tag">{{l(service.enabled?'Configured':'Not configured')}}</span></div>
         }
-        <small>Secrets et autorisations gérés côté serveur. Le pont instrumental est limité à la lecture.</small>
+        @if(ui.index()===0){<small>Secrets et autorisations gérés côté serveur. Le pont instrumental est limité à la lecture.</small>}
       </div>
     </section>`
 })
 export class IntegrationsComponent{
+  readonly ui=inject(LunarisText);
+  readonly l=this.ui.label;
+  serviceNames(){
+    const d=this.ui.labels();
+    return [d['calculs'],d['federation'],d['echange'],d['assistant'],d['projets'],'ASCOM / INDI / Alpaca'];
+  }
   private readonly bridge=inject(TELESCOPE,{optional:true});
   readonly catalogue=scientificSources;
   readonly feeds=[

@@ -24,6 +24,7 @@ export class EarthMapComponent {
   readonly zoom=input(2);
   readonly night=input(false);
   readonly pick=output<Pair>();
+  readonly ready=output<L.Map>();
   readonly failed=signal(false);
   readonly loading=signal(true);
   private readonly surface=viewChild.required<ElementRef<HTMLElement>>('surface');
@@ -40,6 +41,7 @@ export class EarthMapComponent {
       this.observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));
       this.observer.observe(el);
       this.instance.set(map);
+      this.ready.emit(map);
     });
     effect(clear=>{
       const map=this.instance(), cells=this.cells();
@@ -81,8 +83,9 @@ export class EarthMapComponent {
       for (const p of this.points()) {
         const label=document.createElement('span');
         label.textContent=p.name;
-        L.circleMarker(p.coordinates,{color:p.color ?? '#6a4be7',fillOpacity:.85,weight:2,radius:p.radius ?? 6})
+        const marker=L.circleMarker(p.coordinates,{color:p.color ?? '#6a4be7',fillOpacity:.85,weight:2,radius:p.radius ?? 6})
           .bindTooltip(label).addTo(group);
+        if(untracked(this.cells)!==null)marker.on('click',()=>this.pick.emit(p.coordinates));
       }
       const segments:Pair[][]=[];
       for(const p of this.path()){

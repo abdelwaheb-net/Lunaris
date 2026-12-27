@@ -5,6 +5,7 @@ export const navigation = [
   {path:'hilal/prochaine',title:'Next sighting opportunity',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},
   {path:'hilal/carte',title:'Hilal world map',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},
   {path:'hilal/assistant',title:'Observation assistant',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},
+  {path:'hilal/simulateur',title:'Hilal simulator',icon:'M4 6h16v12H4zM14 9a4 4 0 1 0 3 5 4 4 0 0 1-3-5M8 21h8'},
   {path:'hilal/conditions',title:'Observing conditions',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},
   {path:'hilal/calendrier',title:'Islamic months',icon:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4'},
   {path:'hilal/historique',title:'Hilal reports',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},

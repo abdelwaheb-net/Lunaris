@@ -1,13 +1,17 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { PreferencesService } from './preferences.service';
 import { navigationLabels } from './navigation-labels';
+import { rtl } from './locales';
+import { translate } from './translations';
 
 @Injectable({providedIn:'root'})
 export class LunarisText {
   readonly prefs = inject(PreferencesService);
   readonly locale = computed(() => this.prefs.value().locale);
-  readonly index = computed(() => this.locale() === 'fr-FR' ? 0 : this.locale() === 'en-GB' ? 1 : 2);
-  readonly t = (fr: string, en: string, ar: string) => [fr,en,ar][this.index()];
+  readonly index = computed(() => this.locale() === 'fr-FR' ? 0 : this.locale() === 'ar-TN' ? 2 : 1);
+  readonly rtl = computed(()=>rtl(this.locale()));
+  readonly label=(key:string)=>translate(this.locale(),key);
+  readonly t = (fr: string, en: string, ar: string) => this.index()===0?fr:this.index()===2?ar:this.label(en);
   readonly labels = computed(() => navigationLabels[this.locale()].destinations);
   number(value: number | undefined | null, precision = 1, unit = '') {
     return value == null || !Number.isFinite(value) ? '—' :
@@ -21,7 +25,7 @@ export class LunarisText {
       .split('|')[Math.round(az / 45) % 8];
   }
   date(iso: string, options: Intl.DateTimeFormatOptions = { dateStyle:'medium' }) {
-    return new Date(iso + 'T12:00:00Z').toLocaleDateString(this.locale(), {...options,timeZone:'UTC'});
+    return new Date(iso + 'T12:00:00Z').toLocaleDateString(this.locale(), {...options,calendar:'gregory',timeZone:'UTC'});
   }
   get missing() { return this.t('Indisponible','Unavailable','غير متاح'); }
   get loading() { return this.t('Chargement…','Loading…','جار التحميل…'); }

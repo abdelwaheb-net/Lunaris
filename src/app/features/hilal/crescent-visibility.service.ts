@@ -16,6 +16,12 @@ export class CrescentVisibilityService {
   readonly level = computed(() => this.ui.prefs.value().expertise);
   readonly zone = zone;
   private readonly manual = signal<string | null>(null);
+  readonly simulationStart=signal<number|null>(null);
+  prepareSimulation(){
+    this.setDate(this.date());
+    const e=this.forecast();
+    this.simulationStart.set(e.best?.time ?? e.sunset);
+  }
   // Recompute ephemerides only when the local day or the site changes.
   private readonly candidates = computed(() => {
     const place = this.site();

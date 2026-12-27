@@ -23,7 +23,7 @@ export interface Evening {
 const rad = Math.PI / 180;
 const lunarRadiusKm = 1737.4;
 
-function geometry(time: number, site: Observer): Geometry {
+export function geometry(time: number, site: Observer): Geometry {
   const date = new Date(time);
   const rotation = Rotation_EQJ_EQD(date);
   const geo = (body: Body) => {
@@ -67,7 +67,7 @@ export function newMoon(from: number, sign = 1) {
 }
 // Share lunations across sites and map samples without rounding the conjunction itself.
 const cycles = new Map<number, [number, number, number?]>();
-function cycleAt(time: number): [number, number] | undefined {
+export function cycleAt(time: number): [number, number] | undefined {
   const day = Math.floor(time / dayMs);
   let pair = cycles.get(day);
   if (!pair) {

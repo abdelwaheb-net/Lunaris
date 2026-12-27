@@ -4,13 +4,13 @@
   @if (!immersive()) {
     @if (menu()) { <button class="scrim" (click)="closeMenu()" tabindex="-1" [attr.aria-label]="close"></button> }
     <aside id="rail">
-      <div class="brand"><a class="logo" routerLink="/" dir="ltr" (click)="menu.set(false)"><i></i>Lunaris<sup>11.0</sup></a>
+      <div class="brand"><a class="logo" routerLink="/" dir="ltr" (click)="menu.set(false)"><i></i>Lunaris<sup>11.2</sup></a>
         <button class="close-menu" (click)="closeMenu()" [attr.aria-label]="close">×</button></div>
       <span class="signature" lang="en">Crescent Intelligence</span>
       <button class="lookup" (click)="lookup()" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{ global }}<kbd dir="ltr">Ctrl K</kbd>
       </button>
-      <nav [attr.aria-label]="t('Menu principal','Main menu','القائمة الرئيسية')" [attr.dir]="locale()==='ar-TN'?'rtl':'ltr'">
+      <nav [attr.aria-label]="t('Menu principal','Main menu','القائمة الرئيسية')" [attr.dir]="ui.rtl()?'rtl':'ltr'">
         @let placeholder = t('Filtrer les modules…','Filter modules…','تصفية الأقسام…');
         <input #search type="search" class="find" [value]="filter()" (input)="filter.set(search.value)" [attr.aria-label]="placeholder" [placeholder]="placeholder">
         @for (group of groups(); track group.index) {
@@ -45,12 +45,6 @@
           }
         } @empty {<p>{{ t('Aucun module trouvé.','No modules found.','لا توجد نتائج.') }}</p>}
       </nav>
-      <div class="languages" role="group" [attr.aria-label]="t('Langue','Language','اللغة')">
-        @for(language of languages;track language.id){
-          <button [attr.lang]="language.id" [attr.aria-pressed]="locale()===language.id"
-            (click)="ui.prefs.patch({locale:language.id})">{{language.label}}</button>
-        }
-      </div>
     </aside>
     <header [attr.inert]="menu()?'':null">
       <button class="menu" aria-controls="rail" [attr.aria-label]="t('Menu','Menu','القائمة')" [attr.aria-expanded]="menu()" (click)="showMenu()">☰</button>
@@ -63,12 +57,14 @@
         <span [attr.lang]="locale()">{{ labels().map }}</span>
       </button>
       <a routerLink="/observatoire" [attr.lang]="locale()" [title]="labels().globe">{{ labels().globe }} ↗</a>
+      <app-language/>
     </header>
     @if (alerts.due()[0]; as event) {
       <div class="banner" role="status"><a routerLink="/alertes">{{ event.title }} · {{ time.format(event.time,'stamp') }}</a>
       <button (click)="alerts.dismiss(event)" [attr.aria-label]="close">×</button></div>
     }
   }
+  @if(immersive()){<app-language class="floating-language"/>}
   @if (navigation() !== 'idle') {
     <div class="banner" role="status">{{ navigation() === 'loading' ? ui.loading : ui.missing }}</div>
   }
@@ -86,6 +82,7 @@
   </dialog>
   <dialog #liveDialog class="live-dialog" [attr.aria-label]="labels().map" (close)="liveMapOpen.set(false)">
     @if (liveMapOpen()) {
+      <app-language class="floating-language"/>
       @defer (when liveMapOpen()) {
         <app-live-map [location]="selected()" (locationChange)="selected.set($event)" (dismiss)="liveDialog.close()" />
       } @placeholder {

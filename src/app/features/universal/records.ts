@@ -36,7 +36,7 @@ export class Records{
     this.busy.set(true);
     try{
       const doc=await this.space.append({...meta,method:method(kind),kind:kind==='incident'?'Note':kind==='release'?'Contribution':
-        kind==='analysis'||kind==='snapshot'?'Analyse':'Simulation',data:{schema:method(kind),software:'Lunaris 11.0',data}},project);
+        kind==='analysis'||kind==='snapshot'?'Analyse':'Simulation',data:{schema:method(kind),software:'Lunaris 11.2',data}},project);
       this.audit.log(kinds[kind],'Version '+doc.version+' · '+doc.id);
       this.notice.set('Version '+doc.version+' conservée dans le projet.');return doc;
     }catch{this.notice.set('Écriture impossible. Vérifiez le stockage du projet.');return;}
@@ -48,7 +48,7 @@ export class Records{
     return raw.data;
   }
   download(input:RecordInput){
-    exportJson('lunaris-'+input.kind,{...input,schema:method(input.kind),software:'Lunaris 11.0',at:Date.now()});
+    exportJson('lunaris-'+input.kind,{...input,schema:method(input.kind),software:'Lunaris 11.2',at:Date.now()});
     this.audit.log(kinds[input.kind],'Export local');
   }
 }

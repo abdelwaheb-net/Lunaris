@@ -2,6 +2,7 @@
 export const models = ['Yallop', 'Odeh', 'SAAO', 'Istanbul'] as const;
 export type Model = typeof models[number];
 export type Rating = 'excellent' | 'good' | 'possible' | 'hard' | 'poor' | 'impossible' | 'unknown';
+export const ratings:Rating[]=['excellent','good','possible','hard','poor','impossible','unknown'];
 export type Zone = 'favorable' | 'uncertain' | 'unfavorable' | 'unknown';
 export interface Geometry {
   time: number;

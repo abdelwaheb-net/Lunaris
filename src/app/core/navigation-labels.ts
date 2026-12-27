@@ -1,4 +1,6 @@
-import { Preferences } from '../models/platform';
+import { languages, Locale } from './locales';
+import { translate } from './translations';
+import { navigation } from './navigation';
 
 interface NavigationLabels {
   sections: string[];
@@ -7,7 +9,7 @@ interface NavigationLabels {
   destinations: Record<string, string>;
 }
 
-export const navigationLabels: Record<Preferences['locale'], NavigationLabels> = {
+const base:Record<string,NavigationLabels> = {
   'fr-FR': {
     sections: ['Recherche scientifique','Laboratoires et outils','Observation','Communauté'], map:'Carte en direct', globe:'Terre 3D',
     destinations: {
@@ -134,3 +136,13 @@ export const navigationLabels: Record<Preferences['locale'], NavigationLabels> =
     }
   }
 };
+
+export const navigationLabels = Object.fromEntries(languages.map(([locale])=>{
+  const initial=base[locale];
+  const destinations:Record<string,string>={};
+  for(const {path,title} of navigation)destinations[path]=initial?.destinations[path]??translate(locale,title);
+  return [locale,{
+    sections:initial?.sections??['Science & labs','Explore','Observe the sky','Community'].map(v=>translate(locale,v)),
+    map:initial?.map??translate(locale,'Live map'),globe:initial?.globe??translate(locale,'3D Earth'),destinations
+  }];
+})) as Record<Locale,NavigationLabels>;

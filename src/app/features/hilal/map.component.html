@@ -1,0 +1,81 @@
+<section class="stack">
+  @let p=h.site();
+  @let e=h.forecast();
+  <div class="panel" id="places">
+    <app-hilal-site/>
+    <small>{{l('Site privacy')}}</small>
+  </div>
+  <div class="map-layout" [class.wide]="!opened()">
+    <div class="panel cartography" id="zones">
+      <div class="row between">
+        <h2>{{ui.date(h.date())}} · {{h.model()}}</h2>
+        <label class="row">{{l('Grid')}}<select #step [value]="zones.step()" (change)="zones.step.set(+step.value)">
+          @for(size of [12,6,3];track size){<option [value]="size">{{size}}° × {{size}}°</option>}
+        </select></label>
+      </div>
+      <div class="legend">
+        @for(rating of ratings;track rating){
+          <button [attr.aria-pressed]="filter()===rating" (click)="filter.set(filter()===rating?null:rating)">
+            <i [style.background]="palette[$index]">{{$index+1}}</i>{{h.rating(rating)}}
+          </button>
+        }
+      </div>
+      @if(zones.failure()){<p role="alert">{{l('Grid unavailable')}}</p>}
+      @else if(!zones.grid()){
+        <div role="status">{{ui.loading}} {{zones.progress()}} % <progress [value]="zones.progress()" max="100"></progress></div>
+      }
+      <app-earth-map [cells]="[]" [points]="points()" [focus]="center" [zoom]="1" (ready)="map.set($event)" (pick)="pick($event)"/>
+      <div class="row">
+        <button (click)="world()">{{l('World view')}}</button>
+        <button (click)="zoomSite();opened.set(true)">{{ui.location}}</button>
+        <label class="row"><input type="checkbox" [checked]="reports()" (change)="reports.set(!reports())">{{l('Hilal reports')}} ({{sightings().length}})</label>
+      </div>
+      @if(reports()){
+        <small>{{obs.scope}}</small>
+        <div class="row"><i style="background:#0c5eef"></i>{{obs.outcome(true)}} <i style="background:#412311"></i>{{obs.outcome(false)}}</div>
+        @for(report of sightings();track report.id){
+          <button (click)="pick(report.hilal.coordinates!);zoomSite()">{{report.city}} · {{obs.outcome(report.hilal.seen)}} · {{obs.status(report.hilal.status)}}</button>
+        }
+      }
+      @if(error()){<small role="alert">{{ui.missing}}</small>}
+      @if(zones.grid();as grid){
+        <small>{{l('Calculated')}} · {{h.time.format(grid.calculated,'stamp')}} · {{p.timezone}} · {{grid.step}}° × {{grid.step}}°</small>
+      }
+      <p>{{l('Grid note')}}</p>
+      <small>{{l('Grid limits')}} · <a [href]="references[h.model()]" target="_blank" rel="noopener">{{h.model()}} ↗</a></small>
+    </div>
+    @if(opened()){
+      <aside class="stack" aria-live="polite">
+        <section class="panel">
+          <div class="row between"><h2>{{p.city}}</h2><button (click)="opened.set(false)" [attr.aria-label]="l('Close')">×</button></div>
+          <p>{{country()==='—'?ui.missing:country()}} · <bdi>{{ui.angle(p.latitude,5)}} / {{ui.angle(p.longitude,5)}}</bdi></p>
+          <bdi>{{p.timezone}}</bdi>
+          <p>{{l('Local time')}} · {{h.time.format(h.time.minute(),'stamp')}}</p>
+          @if(e.sunset;as ts){<small dir="ltr">{{utc(ts)}} UTC · {{ui.sunset}}</small>}
+          <h3>{{ui.date(e.date)}} · {{h.model()}}</h3>
+          <div class="row"><i [style.background]="palette[ratings.indexOf(h.result().rating)]"></i><b>{{h.rating(h.result().rating)}}</b></div>
+          <p>{{h.reason()||h.explanation(h.model())}}</p>
+          <a class="btn primary" routerLink="/hilal/simulateur" (click)="h.prepareSimulation()">{{l('Simulate here')}}</a>
+          <h3>{{ui.sunset}}</h3>
+          @for(row of metrics();track $index){<div class="rule row between"><small>{{row[0]}}</small><bdi>{{row[1]}}</bdi></div>}
+          @if(e.best){<div class="rule row between"><small>{{l('Suggested time')}}</small>{{h.time.format(e.best.time,'stamp')}}</div>}
+          @for(m of h.models;track m){
+            <button class="row between choice" [attr.aria-pressed]="m===h.model()" (click)="h.select(m)">
+              <bdi>{{m}}</bdi><span>{{h.rating(e.results[m].rating)}} {{e.results[m].code}}</span>
+            </button>
+          }
+          <a routerLink="/hilal/modeles">{{l('Compare models')}} ↗</a>
+          <small>{{l('Uncertainty')}}</small>
+        </section>
+        <app-hilal-weather [detailed]="true"/>
+      </aside>
+    }
+  </div>
+  <section class="panel"><h2>{{l('Regional forecasts by city')}}</h2>
+    <div class="row">
+      @for(row of ranked();track row.site.city){
+        <button (click)="reference(row.site)">{{row.site.names[ui.index()]}} · {{h.rating(row.rating)}}</button>
+      }
+    </div>
+  </section>
+</section>

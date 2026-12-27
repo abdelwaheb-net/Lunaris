@@ -13,7 +13,7 @@ export class AstronomicalTimeService {
   readonly siteKey = computed(() => [this.date(),this.place().latitude,this.place().longitude,this.place().timezone].join('/'));
   private readonly formats = computed(() => {
     const make = (config: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(this.preferences.value().locale,
-      { ...config, hourCycle: 'h23', timeZone: this.place().timezone });
+      { ...config, calendar:'gregory', hourCycle: 'h23', timeZone: this.place().timezone });
     return { clock: make({ timeStyle: 'medium' }), hour: make({ timeStyle: 'short' }),
       stamp: make({ dateStyle: 'medium', timeStyle: 'short' }), date: make({ dateStyle: 'full' }) };
   });

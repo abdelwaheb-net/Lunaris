@@ -1,5 +1,5 @@
 export const config = {
-  title: 'Lunaris 11.0 · Crescent Intelligence',
+  title: 'Lunaris 11.2 · Crescent Intelligence',
   airQuality: 'https://air-quality-api.open-meteo.com/v1/air-quality',
   computing: null as {label:string;models:string[]}|null,
   federation: false,

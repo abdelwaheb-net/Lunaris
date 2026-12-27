@@ -4,6 +4,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { menuGroups } from './core/menu';
 import { LunarisText } from './core/lunaris-text';
+import { LanguageComponent } from './shared/language.component';
 import { VoiceComponent } from './features/voice/voice.component';
 import { navigationLabels } from './core/navigation-labels';
 import { PreferencesService } from './core/preferences.service';
@@ -14,7 +15,7 @@ import { NotificationService } from './features/notifications/notifications.serv
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, LocationPickerComponent, LiveMapComponent, VoiceComponent, LookupComponent],
+  imports: [LanguageComponent,RouterLink, RouterOutlet, LocationPickerComponent, LiveMapComponent, VoiceComponent, LookupComponent],
   host: {'(window:keydown.control.k)':'lookup($event)','(window:keydown.meta.k)':'lookup($event)'},
   templateUrl: './app.component.html', styleUrl: './shell.css'
 })
@@ -32,7 +33,6 @@ export class AppComponent {
   readonly filter=signal('');
   readonly ui=inject(LunarisText);
   readonly t=this.ui.t;
-  readonly languages=[{id:'fr-FR',label:'Français'},{id:'en-GB',label:'English'},{id:'ar-TN',label:'العربية'}] as const;
   readonly groups=computed(()=>menuGroups(this.ui,this.filter()));
   readonly current=signal('');
   readonly active=computed(()=>{
@@ -86,7 +86,7 @@ export class AppComponent {
     });
     effect(()=>{
       document.documentElement.lang=this.locale();
-      document.documentElement.dir=this.locale()==='ar-TN'?'rtl':'ltr';
+      document.documentElement.dir=this.ui.rtl()?'rtl':'ltr';
       const path=this.path().slice(1);
       const title=path===''?'Crescent Intelligence':this.labels().destinations[path] ??
         menuGroups(this.ui,'').flatMap(g=>[...g.links,...g.more]).find(d=>d.url===path)?.title;

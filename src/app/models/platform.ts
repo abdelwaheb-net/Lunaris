@@ -22,7 +22,7 @@ export interface Preferences {
   expertise: 'beginner' | 'intermediate' | 'expert';
   appearance: 'night' | 'contrast';
   crescentModel: 'Yallop' | 'Odeh' | 'SAAO' | 'Istanbul';
-  locale: 'fr-FR' | 'en-GB' | 'ar-TN';
+  locale: import('../core/locales').Locale;
   units: 'km' | 'mi';
   method: keyof typeof prayerMethods | 'custom';
   fajr: number;

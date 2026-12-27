@@ -49,11 +49,7 @@ import { IntegrationsComponent } from './integrations.component';
         </section>
         <section class="panel stack">
           <h2 id="display">{{t('Affichage et observation','Display & observing','العرض والرصد')}}</h2>
-          <label>{{t('Langue et formats régionaux','Language and region','اللغة والتنسيقات')}}
-            <select [ngModel]="p.locale" (ngModelChange)="prefs.patch({locale:$event})">
-              <option value="fr-FR">Français</option><option value="en-GB">English</option><option value="ar-TN">العربية</option>
-            </select>
-          </label>
+          <p>{{ui.label('Language')}} · <bdi>{{ui.locale()}}</bdi> ↑</p>
           <label>{{t('Apparence','Appearance','المظهر')}}
             <select [ngModel]="p.appearance" (ngModelChange)="prefs.patch({appearance:$event})">
               <option value="night">{{t('Nuit','Night','ليلي')}}</option>

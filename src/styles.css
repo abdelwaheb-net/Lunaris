@@ -84,3 +84,9 @@ html[dir=rtl] .module :is(h1,h2,h3,.kicker,.metric){letter-spacing:normal;line-h
 html[dir=rtl] .module table{text-align:start}
 html[dir=rtl] .leaflet-container{direction:ltr}
 html[dir=rtl] .module :is(input[type=date],input[type=datetime-local]){direction:ltr}
+.hilal-grid{image-rendering:pixelated}
+html[dir=rtl] .module :where(bdi,code,.mono,input[type=number],input[type=time]){direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .module .row{text-align:start}
+html[dir=rtl] .module .kicker{letter-spacing:normal}
+html[dir=rtl] .module input[type=range]{direction:ltr}
+app-earth-map .leaflet-container .leaflet-interactive{outline-offset:0}
