@@ -71,3 +71,33 @@ nav small{letter-spacing:1.5px;line-height:1.5}
 nav a.current{background:linear-gradient(105deg,#144060,#473470b3);border-color:#6dcbdf4d}
 nav a:focus-visible{outline-offset:-2px}
 @media(max-width:940px){.shell{--rail:min(285px,85vw)}nav a{min-height:44px}}
+.brand,.category{display:flex;align-items:center;justify-content:space-between}
+.brand .close-menu{display:none;font-size:26px;width:44px;height:44px}
+.category{justify-content:flex-start;gap:9px;width:100%;min-height:46px;padding:8px 9px;font-size:14px;font-weight:600;border-radius:11px;text-align:start;margin-top:3px;color:#c6d4ed}
+.category svg{color:#92b8e6}
+.category.crescent,.category.crescent svg{color:#ffdc9a}
+.category .chevron{margin-inline-start:auto;width:14px}
+.category[aria-expanded=true] .chevron{transform:rotate(180deg)}
+.category.active{color:white;background:linear-gradient(100deg,#19436a,#372a62)}
+.category.active svg{color:#92efff}
+.submenu{margin:4px 0 9px;margin-inline-start:17px;padding-inline-start:6px;border-inline-start:1px solid #83b8fc40}
+.submenu :is(a,button,summary){border-radius:8px;font-size:13px;line-height:1.35;padding:6px 10px;min-height:35px;box-sizing:border-box;color:#baceed;cursor:pointer;text-align:start}
+.submenu a.current{color:white}
+.submenu :is(a,button,summary):hover{color:white;background:#8ba1e522}
+.shell:dir(rtl){margin-left:0;margin-inline-start:var(--rail)}
+.shell:dir(rtl) aside{left:auto;right:0;border-left:1px solid #23304d;border-right:0}
+.shell:dir(rtl) :is(time,kbd){margin-left:0;margin-right:auto}
+.shell.immersive{margin:0}
+@media(max-width:940px){
+  .shell:dir(rtl){margin:0}
+  .brand .close-menu{display:block}
+  .submenu :is(a,button,summary){min-height:42px}
+  aside{overscroll-behavior:contain}
+}
+@media(max-width:540px){.shell:dir(rtl) .map{margin-left:0;margin-right:auto}}
+.languages{display:flex;border-block-start:1px solid #94c3ff26;margin-top:18px;padding-top:12px;justify-content:space-around}
+.languages button{padding:7px 8px;border-radius:8px;font-size:12px;color:#c6d4ed}
+.languages [aria-pressed=true]{background:#234367;color:white}
+.shell:dir(rtl) .category,.shell:dir(rtl) nav a,.languages [lang=ar-TN]{font-size:15px}
+.shell:dir(rtl) .signature{text-align:right}
+.shell:dir(rtl) time{direction:ltr}

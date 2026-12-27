@@ -1,0 +1,151 @@
+<main class="module stack">
+  @let e=h.forecast();
+  @let place=h.site();
+  @let expert=h.level()==='expert';
+  @let next=h.next();
+  @let history=page==='historique';
+  @let calendar=page==='calendrier';
+  <header class="row between">
+    <div>
+      <p class="kicker" lang="en">Lunaris 11.0 · Crescent Intelligence</p>
+      <h1>{{title(path)}}</h1>
+      <p>{{place.city}} · {{place.country}} · <bdi>{{place.timezone}}</bdi> ·
+        <bdi>{{ui.angle(place.latitude,3)}} / {{ui.angle(place.longitude,3)}}</bdi></p>
+    </div>
+    @if(!history){<app-expertise-selector/>}
+  </header>
+  <nav class="row tabs" [attr.aria-label]="t('Rubriques du Hilal','Hilal pages','صفحات الهلال')">
+    @for(tab of tabs;track tab){
+      <a [routerLink]="'/'+tab" [attr.aria-current]="path===tab?'page':null">{{title(tab)}}</a>
+    }
+  </nav>
+  @if(history){
+    @defer (on immediate) { <app-crescent-history/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
+  } @else {
+    <div class="row controls">
+      <label>{{t('Date locale','Local date','التاريخ المحلي')}}
+        <input type="date" #date min="1900-01-01" max="2100-12-31" [value]="e.date" (change)="h.setDate(date.value);date.value=h.date()">
+      </label>
+      <div class="row days">
+        <button (click)="h.shift(-1)" [attr.aria-label]="t('Veille','Previous day','اليوم السابق')">−1</button>
+        <button (click)="h.setDate(time.date())">{{t('Aujourd’hui','Today','اليوم')}}</button>
+        <button (click)="h.shift(1)" [attr.aria-label]="t('Lendemain','Next day','اليوم التالي')">+1</button>
+      </div>
+      <label>{{ui.model}}
+        <select #model [value]="h.model()" (change)="h.select(model.value)">
+          @for(m of h.models;track m){<option [value]="m">{{m}}</option>}
+        </select>
+      </label>
+      @if(next){<button class="primary" (click)="h.setDate(next.date)">{{ui.next}} · {{ui.date(next.date)}}</button>}
+    </div>
+    @if(calendar){
+      @defer (on immediate) { <app-crescent-calendar [gregorian]="path==='calendrier'"/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
+    } @else {
+      @if(page==='carte'){
+        @defer (on immediate) { <app-crescent-map/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
+      }
+      @if(page==='prochaine'){
+        <section class="panel">
+          <h2>{{t('Prochaines soirées possibles','Next possible evenings','الأمسيات المحتملة القادمة')}}</h2>
+          <div class="row">
+            @for(row of h.upcoming().slice(0,5);track row.date){
+              <button [attr.aria-pressed]="e.date===row.date" (click)="h.setDate(row.date)">{{ui.date(row.date)}} · {{h.rating(row.results[h.model()].rating)}}</button>
+            } @empty { <p>{{t('Aucun créneau calculable sur les trois prochaines lunaisons.','No window found in the next three lunations.','لا توجد فرصة محسوبة في الدورات الثلاث المقبلة.')}}</p> }
+          </div>
+        </section>
+      }
+      <section class="panel hero" [attr.data-zone]="h.zone(h.result().rating)" aria-live="polite">
+        <div>
+          <p class="kicker">{{t('Prévision astronomique','Astronomical forecast','توقع فلكي')}} · <bdi>{{h.model()}}</bdi></p>
+          <h2>{{h.rating(h.result().rating)}}</h2>
+          <p class="date">{{ui.date(e.date,{dateStyle:'full'})}} · {{place.city}}</p>
+          <p>{{h.reason() || h.explanation(h.model())}}</p>
+          @if(e.best && available()){
+            <div class="row target">
+              <div><small>{{t('Heure conseillée','Suggested time','الوقت المقترح')}}</small><b>{{formatSet(e.best.time)}}</b></div>
+              <div><small>{{t('Direction','Direction','الاتجاه')}}</small><b>{{ui.compass(e.best.azimuth)}} · {{ui.angle(e.best.azimuth)}}</b></div>
+              <div><small>{{t('Au-dessus de l’horizon','Above horizon','فوق الأفق')}}</small><b>{{ui.angle(e.best.altitude)}}</b></div>
+            </div>
+          }
+          <div class="row">
+            @if(page!=='assistant'){<a class="btn primary" routerLink="/hilal/assistant">{{title('hilal/assistant')}}</a>}
+            @if(page!=='carte'){<a class="btn" routerLink="/hilal/carte">{{title('hilal/carte')}}</a>}
+            @if(page!=='prochaine'){<a routerLink="/hilal/prochaine">{{title('hilal/prochaine')}}</a>}
+          </div>
+        </div>
+        @if(e.best && available()){
+          <div class="compass" aria-hidden="true">
+            <svg viewBox="-115 -115 230 230">
+              <circle r="96" stroke="#8cbcff40" fill="#080f2599"/>
+              <circle r="84" stroke="#9fcaff80" fill="none" stroke-dasharray="1.35 6" stroke-width="6"/>
+              @for(angle of [0,90,180,270];track angle){
+                <g [attr.transform]="'rotate('+angle+')'"><path d="M0 -79v12" stroke="#cce2ff"/></g>
+              }
+              <g [attr.transform]="'rotate('+e.best.azimuth+')'"><path d="M0 -78L-9 -8L0 1L9 -8Z" fill="#ffda99"/><path d="M0 63L-7 10L0 1L7 10Z" fill="#6488bf"/></g>
+              <circle r="5" fill="#e9f6ff"/>
+              <text y="-99">{{t('N','N','ش')}}</text><text y="110">{{t('S','S','ج')}}</text>
+              <text x="-105" y="5">{{t('O','W','غ')}}</text><text x="105" y="5">{{t('E','E','ق')}}</text>
+            </svg>
+          </div>
+        }
+      </section>
+      <div class="row between">
+        <small>{{t('Prochaine nouvelle lune après la date choisie','Next new moon from the selected evening','الاقتران التالي للأمسية المختارة')}} · {{time.format(e.nextNew,'stamp')}}</small>
+        @if(e.age!=null && e.age<=72){<small>{{t('Conjonction','Conjunction','الاقتران')}} · {{time.format(e.conjunction,'stamp')}}</small>}
+      </div>
+      @if(page==='assistant'){
+        <section class="panel stack" id="guide">
+          <h2>{{t('Votre soirée sur le terrain','Your evening in the field','دليل الرصد الميداني')}}</h2>
+          @if(available() && e.best){
+            <p>{{t('Fenêtre maximale entre les couchers','Maximum window between settings','أقصى مدة بين الغروبين')}} · {{ui.number(e.lag,0,t(' min',' min',' د'))}}</p>
+            <div class="grid">
+              <div><small>{{ui.sunset}}</small><h3>{{time.format(e.sunset)}}</h3>{{t('Attendez la disparition complète du Soleil.','Wait for the Sun to disappear completely.','انتظر اختفاء الشمس تمامًا.')}}</div>
+              <div><small>{{t('Début conseillé','Suggested start','بداية الرصد المقترحة')}}</small><h3>{{formatSet(e.best.time)}}</h3>{{ui.compass(e.best.azimuth)}} · {{ui.angle(e.best.azimuth)}} · {{t('hauteur','altitude','الارتفاع')}} {{ui.angle(e.best.altitude)}}</div>
+              <div><small>{{ui.moonset}}</small><h3>{{formatSet(e.moonset)}}</h3>{{t('Temps restant après le début conseillé','Time left after suggested start','الوقت المتبقي بعد البداية المقترحة')}} · {{ui.number(((e.moonset ?? e.best.time)-e.best.time)/60000,0,t(' min',' min',' د'))}}</div>
+            </div>
+          } @else if(next){
+            <button (click)="h.setDate(next.date)">{{t('Choisir la soirée conseillée','Choose suggested date','اختيار الأمسية المقترحة')}} · {{ui.date(next.date)}}</button>
+          }
+          <p>{{t('Choisissez un horizon dégagé. Mesurez la direction depuis le nord vrai, dans le sens horaire. Un poing à bout de bras couvre environ 10°.',
+            'Choose an open horizon. Measure clockwise from true north. A fist at arm’s length spans roughly 10°.',
+            'اختر أفقًا مكشوفًا. قِس السمت من الشمال الحقيقي باتجاه عقارب الساعة. تغطي قبضة اليد الممدودة نحو ١٠ درجات.')}}</p>
+          <p class="warm">{{t('Ne pointez jamais de jumelles ou de télescope vers le Soleil.','Never aim binoculars or a telescope at the Sun.','لا توجّه المنظار أو التلسكوب نحو الشمس أبدًا.')}}</p>
+          <small>NASA · <a href="https://science.nasa.gov/eclipses/safety/" target="_blank" rel="noopener">{{t('Sécurité solaire','Solar safety','السلامة عند رصد الشمس')}}</a> ·
+            <a href="https://nightsky.jpl.nasa.gov/media/documents/resources/DiscoveryAugust.pdf#page=4" target="_blank" rel="noopener">{{t('Repères angulaires','Angular distances','تقدير الزوايا')}}</a>
+          </small>
+          <a routerLink="/hilal/historique" fragment="contribute">{{t('Consigner mon observation','Log my observation','تسجيل رصدي')}}</a>
+        </section>
+      }
+      @if(page==='modeles' || expert){<app-hilal-comparison/>}
+      @if(h.level()!=='beginner' || page==='conditions' || page==='carte'){
+        <section class="panel">
+          <h2>{{t('Géométrie du soir','Evening geometry','هندسة الرصد المسائي')}}</h2>
+          <div class="grid metrics">
+            @for(row of details();track $index){
+              <div class="row rule between"><small>{{row[0]}}</small><bdi>{{row[1]}}</bdi></div>
+            }
+          </div>
+          <small>{{t('Heures locales. Un tiret signale une valeur indisponible.','Local times. A dash means the value is unavailable.','التوقيت محلي. الشرطة تعني أن القيمة غير متاحة.')}}</small>
+          <p>{{t('L’âge mesure le temps depuis la conjonction. L’élongation est l’angle entre les deux astres. L’écart des couchers est une limite de temps, sans garantie de visibilité.',
+            'Age is time since conjunction. Elongation is the angle between the two bodies. The setting interval is a time limit, with no guarantee of visibility.',
+            'العمر هو المدة منذ الاقتران. الاستطالة هي الزاوية بين الجرمين. مدة المكث حد زمني ولا تضمن الرؤية.')}}</p>
+          @if(expert && e.best){
+            <small>{{t('Paramètres avancés à','Advanced values at','المعطيات المتقدمة عند')}} {{formatSet(e.best.time)}} · ARCL / ARCV / DAZ / W ·
+              {{t('Élongation, différence de hauteur, écart d’azimut et largeur en minutes d’arc.','Elongation, altitude difference, azimuth difference and width in arcminutes.','الاستطالة وفرق الارتفاع وفرق السمت والسُمك بالدقائق القوسية.')}}</small>
+          }
+        </section>
+      }
+      @if(page!=='modeles'){
+        <app-hilal-weather [detailed]="page==='conditions'"/>
+        <div class="row between">
+          <a routerLink="/hilal/conditions">{{title('hilal/conditions')}}</a>
+          <a routerLink="/hilal/modeles">{{title('hilal/modeles')}} @if(h.divergent()){ · {{t('Avis différents','Models disagree','اختلاف النماذج')}} }</a>
+        </div>
+      }
+    }
+    <footer><small>{{t('Calcul local','Local calculation','حساب محلي')}} · {{time.format(e.calculated,'stamp')}} · {{place.city}} · {{h.model()}} · Astronomy Engine</small></footer>
+  }
+  <p class="notice">{{t('Une prévision ne confirme aucune observation. Seules les autorités compétentes annoncent officiellement le début du mois.',
+    'A prediction does not confirm a sighting. Only the relevant authorities officially announce the start of a month.',
+    'التوقع ليس إثباتًا للرؤية. إعلان بداية الشهر رسميًا من اختصاص الجهات المختصة.')}}</p>
+</main>

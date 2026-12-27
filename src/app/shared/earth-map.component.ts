@@ -1,17 +1,22 @@
 import { Component, ElementRef, afterNextRender, effect, input, output, signal, viewChild } from '@angular/core';
 import * as L from 'leaflet';
+import { inject, untracked } from '@angular/core';
+import { LunarisText } from '../core/lunaris-text';
 
 export type Pair = [number,number];
+export interface MapCell { center: Pair; halfSize: number; color: string }
 export interface MapPoint { coordinates:Pair; name:string; color?:string; radius?:number }
 @Component({
   selector:'app-earth-map',
   template:`
-    <div #surface class="map-frame" aria-label="Carte terrestre interactive"></div>
-    @if (failed()) {<small class="error">Certaines tuiles sont indisponibles. Vérifiez la connexion.</small>}
-    @else if (loading()) {<small>Chargement du fond de carte…</small>}`,
+    <div #surface class="map-frame" dir="ltr" [attr.aria-label]="ui.t('Carte terrestre interactive','Interactive world map','خريطة العالم التفاعلية')"></div>
+    @if (failed()) {<small class="error">{{ui.t('Fond de carte partiellement indisponible.','Some map tiles are unavailable.','بعض أجزاء الخريطة غير متاحة.')}}</small>}
+    @else if (loading()) {<small>{{ui.loading}}</small>}`,
   styles:[':host {display:block;min-width:0}']
 })
 export class EarthMapComponent {
+  readonly ui=inject(LunarisText);
+  readonly cells=input<MapCell[]|null>(null);
   readonly points=input<MapPoint[]>([]);
   readonly path=input<Pair[]>([]);
   readonly shade=input<Pair[]>([]);
@@ -28,11 +33,27 @@ export class EarthMapComponent {
   constructor() {
     afterNextRender(()=>{
       const el=this.surface().nativeElement;
-      const map=L.map(el,{worldCopyJump:true, minZoom:2}).setView(this.focus(),this.zoom());
+      const grid=this.cells()!==null;
+      const map=L.map(el,{worldCopyJump:!grid,minZoom:grid?1:2,
+        maxBounds:grid?[[-86,-180],[86,180]]:undefined}).setView(this.focus(),this.zoom());
       map.on('click',e=>{const p=e.latlng.wrap();this.pick.emit([p.lat,p.lng]);});
       this.observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));
       this.observer.observe(el);
       this.instance.set(map);
+    });
+    effect(clear=>{
+      const map=this.instance(), cells=this.cells();
+      if(!map || !cells?.length)return;
+      const layer=L.layerGroup().addTo(map);
+      const pane=map.getPane('visibility') ?? map.createPane('visibility');
+      pane.style.zIndex='390';
+      pane.style.pointerEvents='none';
+      const renderer=L.canvas({padding:0.2,pane:'visibility'}).addTo(map);
+      for(const {center:[lat,lon],halfSize:r,color} of cells){
+        L.rectangle([[lat-r,lon-r],[lat+r,lon+r]],{renderer,stroke:false,fillColor:color,
+          fillOpacity:.50,interactive:false}).addTo(layer);
+      }
+      clear(()=>{layer.remove();renderer.remove();});
     });
     effect(()=>{
       const map=this.instance();
@@ -46,7 +67,7 @@ export class EarthMapComponent {
         ? L.tileLayer.wms('https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi',{
             layers:'VIIRS_CityLights_2012',format:'image/jpeg',version:'1.1.1',maxNativeZoom:8,maxZoom:18,
             attribution:'<a href="https://www.earthdata.nasa.gov/">NASA EOSDIS / GIBS · VIIRS 2012</a>'})
-        : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,
+        : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,noWrap:untracked(this.cells)!==null,
             attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'});
       tiles.on('load',()=>this.loading.set(false)).on('tileerror',()=>this.failed.set(true)).addTo(map);
       clear(()=>{tiles.off();tiles.remove();});

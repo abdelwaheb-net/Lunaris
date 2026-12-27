@@ -43,8 +43,9 @@ export class LocationService {
       p.longitude !== place.longitude)].slice(0, 24));
   }
 
-  async cities(query: string, signal: AbortSignal): Promise<City[]> {
-    const parameters = new URLSearchParams({ name: query.trim(), count: '7', language: 'fr', format: 'json' });
+  async cities(query: string, signal: AbortSignal, language = 'fr', countryCode = ''): Promise<City[]> {
+    const parameters = new URLSearchParams({ name: query.trim(), count: '7', language, format: 'json' });
+    if (countryCode) parameters.set('countryCode', countryCode);
     const response = await fetch(`${config.geocoder}?${parameters}`, { signal });
     if (!response.ok) throw new Error('Recherche de villes indisponible');
     const data: { results?: GeocodingResult[] } = await response.json();
@@ -62,7 +63,7 @@ export class LocationService {
       }
       return {
         label: [place.name, place.admin1, place.country].filter(Boolean).join(', '),
-        city: place.name, country: place.country ?? place.admin1 ?? 'Pays inconnu',
+        city: place.name, country: place.country ?? place.admin1 ?? '—',
         latitude: place.latitude, longitude: place.longitude, elevation: place.elevation, timezone
       };
     }));

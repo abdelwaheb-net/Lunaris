@@ -3,6 +3,7 @@ import { Preferences, prayerMethods } from '../models/platform';
 import { record, save, stored } from './remote';
 
 const defaults: Preferences = {
+  expertise: 'beginner', appearance: 'night', crescentModel: 'Yallop',
   locale: 'fr-FR', units: 'km', method: 'karachi', fajr: 18, isha: 18, shadow: 1, polar: 'none',
   minAltitude: 15, darkness: -12, focal: 24, crop: 1, aperture: 2.8, lead: 60,
   alerts: { full: true, new: true, eclipse: true, meteor: false, satellite: false, sky: false, space: false }
@@ -13,6 +14,8 @@ function restore(): Preferences {
   if (!record(p)) return defaults;
   const options: Preferences = { ...defaults, alerts: { ...defaults.alerts } };
   const choices = {
+    expertise: ['beginner','intermediate','expert'], appearance: ['night','contrast'],
+    crescentModel: ['Yallop','Odeh','SAAO','Istanbul'],
     locale: ['fr-FR','en-GB','ar-TN'], units: ['km','mi'], method: [...Object.keys(prayerMethods),'custom'],
     polar: ['none','angle','half','seventh'], shadow: [1,2], darkness: [-6,-12,-18]
   };

@@ -75,3 +75,12 @@ html { scroll-behavior:smooth; } body { margin:0; background:#090e23; font-famil
 .module .panel:focus-within{border-color:#7499eb66}
 @media(prefers-reduced-motion:reduce){.module *{transition:none!important;animation:none!important}}
 @media(max-width:480px){.module input:not([type=checkbox]):not([type=range]),.module textarea{font-size:16px}}
+.shell.contrast{background:#020616}
+.shell.contrast .module{--line:#a9caff77;--muted:#dfebff;--blue:#bbdeff}
+.shell.contrast .module .panel{background:#0c1429;border-color:#9fb6de}
+.shell.contrast :where(button,a,input,select){text-decoration-thickness:2px;border-color:#96afd9}
+.module :where([id]){scroll-margin-top:90px}
+html[dir=rtl] .module :is(h1,h2,h3,.kicker,.metric){letter-spacing:normal;line-height:1.5}
+html[dir=rtl] .module table{text-align:start}
+html[dir=rtl] .leaflet-container{direction:ltr}
+html[dir=rtl] .module :is(input[type=date],input[type=datetime-local]){direction:ltr}

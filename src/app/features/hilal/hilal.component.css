@@ -1,0 +1,22 @@
+.tabs{gap:6px;border-block:1px solid var(--line);padding-block:10px}
+.tabs a{padding:7px 11px;border-radius:10px;font-size:13px;color:#c0d4f6}
+.tabs a:hover,.tabs [aria-current]{background:#8dbeff22;color:white}
+.controls{align-items:end;gap:12px}
+.controls input,.controls select,.controls button{min-height:46px}
+.days{gap:4px}.days button{padding-inline:10px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:clamp(18px,3vw,44px);
+ background:radial-gradient(ellipse at 92% 110%,#d7816244,transparent 53%),linear-gradient(123deg,#142650,#1a1b40 55%,#29285b)}
+.hero h2{font-size:clamp(26px,3vw,42px);line-height:1.15;margin-bottom:.4em}
+.hero[data-zone=favorable] h2{color:#8ef2dc}
+.hero[data-zone=uncertain] h2{color:#ffda99}
+.hero[data-zone=unfavorable] h2{color:#ffb8b5}
+.hero .date{color:#fff;font-size:17px}
+.hero .row:last-child{margin-top:22px}
+.compass{width:clamp(150px,20vw,232px);flex:none}
+.compass text{fill:#d1e2ff;text-anchor:middle;font-size:12px}
+.target{gap:16px 30px;margin-top:16px}
+.target b{display:block;font-size:18px;font-weight:500}
+.metrics{gap:0 26px}
+.metrics small{font-size:14px}
+.notice{padding-inline-start:15px;border-inline-start:2px solid #a39af4}
+@media(max-width:760px){.hero{flex-wrap:wrap}.compass{margin:auto;width:144px}.controls{gap:9px}.tabs a{padding:7px}}

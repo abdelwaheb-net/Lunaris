@@ -1,66 +1,97 @@
-<div class="shell" [class.expanded]="menu()" [class.immersive]="immersive()" (keydown.escape)="menu.set(false)">
+<div class="shell" [class.expanded]="menu()" [class.contrast]="contrast()" [class.immersive]="immersive()" (keydown.escape)="closeMenu()">
+  @let close = t('Fermer','Close','إغلاق');
+  @let global = t('Recherche globale','Global search','البحث الشامل');
   @if (!immersive()) {
-    @if (menu()) { <button class="scrim" (click)="menu.set(false)" aria-label="Fermer le menu"></button> }
-    <aside>
-      <a class="logo" routerLink="/" (click)="menu.set(false)"><i></i>Lunaris<sup>10.0</sup></a>
-      <span class="signature" lang="en">One Intelligence.<br>One Scientific Civilization.<br>An Infinite Universe.</span>
+    @if (menu()) { <button class="scrim" (click)="closeMenu()" tabindex="-1" [attr.aria-label]="close"></button> }
+    <aside id="rail">
+      <div class="brand"><a class="logo" routerLink="/" dir="ltr" (click)="menu.set(false)"><i></i>Lunaris<sup>11.0</sup></a>
+        <button class="close-menu" (click)="closeMenu()" [attr.aria-label]="close">×</button></div>
+      <span class="signature" lang="en">Crescent Intelligence</span>
       <button class="lookup" (click)="lookup()" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Recherche globale<kbd>Ctrl K</kbd>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{ global }}<kbd dir="ltr">Ctrl K</kbd>
       </button>
-      <nav aria-label="Observatoire spatial" [attr.lang]="locale()" [attr.dir]="locale()==='ar-TN'?'rtl':'ltr'">
-        <input #search type="search" class="find" [value]="filter()" (input)="filter.set(search.value)" aria-label="Filtrer les modules" placeholder="Filtrer les modules…">
-        @for (item of routes(); track item.path) {
-          @if (!filter() && (item.path === '' || item.path === 'astronomie' || item.path === 'planetarium' || item.path === 'communaute')) {
-            <small>{{ labels().sections[item.path===''?0:item.path==='astronomie'?1:item.path==='planetarium'?2:3] }}</small>
+      <nav [attr.aria-label]="t('Menu principal','Main menu','القائمة الرئيسية')" [attr.dir]="locale()==='ar-TN'?'rtl':'ltr'">
+        @let placeholder = t('Filtrer les modules…','Filter modules…','تصفية الأقسام…');
+        <input #search type="search" class="find" [value]="filter()" (input)="filter.set(search.value)" [attr.aria-label]="placeholder" [placeholder]="placeholder">
+        @for (group of groups(); track group.index) {
+          @let open = !!filter() || (expanded() ?? active()?.index) === group.index;
+          <button class="category" [class.active]="group.index===active()?.index" [class.crescent]="group.index===1"
+            [attr.aria-expanded]="open" (click)="toggle(group.index)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="group.icon"/></svg>
+            {{ group.title }}<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          @if(open){
+            <div class="submenu">
+              @for(item of group.links; track item.url){
+                @if(item.path==='live') {
+                  <button aria-haspopup="dialog" (click)="openLiveMap(liveDialog)">{{item.title}}</button>
+                } @else {
+                  <a [routerLink]="'/'+item.path" [fragment]="item.fragment" (click)="menu.set(false)"
+                    [class.current]="current()===item.url" [attr.aria-current]="current()===item.url?'page':null">
+                    {{item.title}} @if(item.path==='alertes' && alerts.due().length){<b>{{alerts.due().length}}</b>}
+                  </a>
+                }
+              }
+              @if(group.more.length){
+                <details [open]="!!filter() || extraActive()">
+                  <summary>{{t('Sciences et laboratoires','Science & labs','العلوم والمختبرات')}}</summary>
+                  @for(item of group.more; track item.url){
+                    <a [routerLink]="'/'+item.path" (click)="menu.set(false)" [class.current]="path()==='/'+item.path"
+                      [attr.aria-current]="path()==='/'+item.path?'page':null">{{item.title}}</a>
+                  }
+                </details>
+              }
+            </div>
           }
-          <a [routerLink]="'/' + item.path" routerLinkActive="current" ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',matrixParams:'ignored',fragment:'ignored'}" (click)="menu.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon"/></svg>{{ labels().destinations[item.path] ?? item.title }}
-            @if (item.path === 'alertes' && alerts.due().length) { <b>{{ alerts.due().length }}</b> }
-          </a>
-        } @empty {<p>Aucun module trouvé.</p>}
+        } @empty {<p>{{ t('Aucun module trouvé.','No modules found.','لا توجد نتائج.') }}</p>}
       </nav>
+      <div class="languages" role="group" [attr.aria-label]="t('Langue','Language','اللغة')">
+        @for(language of languages;track language.id){
+          <button [attr.lang]="language.id" [attr.aria-pressed]="locale()===language.id"
+            (click)="ui.prefs.patch({locale:language.id})">{{language.label}}</button>
+        }
+      </div>
     </aside>
-    <header>
-      <button class="menu" aria-label="Navigation" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">☰</button>
+    <header [attr.inert]="menu()?'':null">
+      <button class="menu" aria-controls="rail" [attr.aria-label]="t('Menu','Menu','القائمة')" [attr.aria-expanded]="menu()" (click)="showMenu()">☰</button>
       <app-location-picker />
       <span class="zone">{{ selected().timezone }}</span>
       <time><i></i>{{ time.format(time.now(),'clock') }}</time>
       <app-voice/>
-      <button class="map" (click)="openLiveMap(liveDialog)" aria-haspopup="dialog" title="Carte astronomique en direct">
+      <button class="map" (click)="openLiveMap(liveDialog)" aria-haspopup="dialog" [title]="labels().map" [attr.aria-label]="labels().map">
         <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
         <span [attr.lang]="locale()">{{ labels().map }}</span>
       </button>
-      <a routerLink="/observatoire" [attr.lang]="locale()" title="Observatoire terrestre 3D">{{ labels().globe }} ↗</a>
+      <a routerLink="/observatoire" [attr.lang]="locale()" [title]="labels().globe">{{ labels().globe }} ↗</a>
     </header>
     @if (alerts.due()[0]; as event) {
       <div class="banner" role="status"><a routerLink="/alertes">{{ event.title }} · {{ time.format(event.time,'stamp') }}</a>
-      <button (click)="alerts.dismiss(event)" aria-label="Masquer cette alerte">×</button></div>
+      <button (click)="alerts.dismiss(event)" [attr.aria-label]="close">×</button></div>
     }
   }
   @if (navigation() !== 'idle') {
-    <div class="banner" role="status">{{ navigation() === 'loading' ? 'Chargement du module…' : 'Module indisponible. Vérifiez la connexion.' }}</div>
+    <div class="banner" role="status">{{ navigation() === 'loading' ? ui.loading : ui.missing }}</div>
   }
-  <div class="content"><router-outlet /></div>
+  <div class="content" [attr.inert]="menu()?'':null"><router-outlet /></div>
   @if (!immersive()) {
-    <footer>Abdelwaheb AMMAR © Copyright 2026 · <a href="https://github.com/abdelwaheb-net" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+    <footer dir="ltr" [attr.inert]="menu()?'':null">Abdelwaheb AMMAR © Copyright 2026 · <a href="https://github.com/abdelwaheb-net" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
   }
-  <dialog #lookupDialog class="lookup-dialog" aria-label="Recherche globale" (close)="searchOpen.set(false)">
+  <dialog #lookupDialog class="lookup-dialog" [attr.aria-label]="global" (close)="searchOpen.set(false)">
     @if(searchOpen()){
       @defer (when searchOpen()){
         <app-lookup (dismiss)="lookupDialog.close()"/>
-      } @placeholder {<p>Ouverture de la recherche… <button (click)="lookupDialog.close()">Fermer</button></p>}
-      @error {<p>Recherche indisponible. <button (click)="lookupDialog.close()">Fermer</button></p>}
+      } @placeholder {<p>{{ui.loading}} <button (click)="lookupDialog.close()">{{close}}</button></p>}
+      @error {<p>{{ui.missing}} <button (click)="lookupDialog.close()">{{close}}</button></p>}
     }
   </dialog>
-  <dialog #liveDialog class="live-dialog" aria-label="Carte astronomique en direct" (close)="liveMapOpen.set(false)">
+  <dialog #liveDialog class="live-dialog" [attr.aria-label]="labels().map" (close)="liveMapOpen.set(false)">
     @if (liveMapOpen()) {
       @defer (when liveMapOpen()) {
         <app-live-map [location]="selected()" (locationChange)="selected.set($event)" (dismiss)="liveDialog.close()" />
       } @placeholder {
-        <p>Ouverture de la carte…</p>
+        <p>{{ui.loading}}</p>
       } @error {
-        <p>Carte indisponible. <button (click)="liveDialog.close()">Revenir à Lunaris</button></p>
+        <p>{{ui.missing}} <button (click)="liveDialog.close()">{{close}}</button></p>
       }
     }
   </dialog>

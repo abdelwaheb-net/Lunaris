@@ -25,7 +25,17 @@ const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadCo
   'immersion': () => import('./features/cosmic/immersion.component').then(m => m.ImmersionComponent),
   'calculs': () => import('./features/cosmic/jobs.component').then(m => m.JobsComponent),
   'modeles': () => import('./features/cosmic/catalog.component').then(m => m.CatalogComponent),
-  '': () => import('./features/command/command.component').then(m => m.CommandComponent),
+  '': () => import('./features/dashboard/home.component').then(m => m.HomeComponent),
+  'commande': () => import('./features/command/command.component').then(m => m.CommandComponent),
+  'hilal': loadHilal,
+  'hilal/prochaine': loadHilal,
+  'hilal/carte': loadHilal,
+  'hilal/assistant': loadHilal,
+  'hilal/conditions': loadHilal,
+  'hilal/calendrier': loadHilal,
+  'hilal/historique': loadHilal,
+  'hilal/modeles': loadHilal,
+  'calendrier': loadHilal,
   'intelligence': () => import('./features/intelligence/intelligence.component').then(m => m.MissionIntelligenceComponent),
   'operations': () => import('./features/operations/operations.component').then(m => m.OperationsComponent),
   'echange': () => import('./features/exchange/exchange.component').then(m => m.ExchangeComponent),
@@ -65,6 +75,10 @@ const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadCo
   'alertes': () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent),
   'reglages': () => import('./features/settings/settings.component').then(m => m.SettingsComponent)
 };
+
+function loadHilal() {
+  return import('./features/hilal/hilal.component').then(m => m.HilalComponent);
+}
 
 export const routes: Routes = [
   ...navigation.map(({path,title})=>({path,title:title+' · Lunaris',loadComponent:screens[path]})),

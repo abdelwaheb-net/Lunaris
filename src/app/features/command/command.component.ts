@@ -33,7 +33,7 @@ function preference(key:string,options:readonly string[],defaults:string[]){
   <main class="module stack command">
     <header>
       <div class="row between">
-        <div><p class="kicker">Lunaris 10.0 · The Universal Intelligence Civilization</p>
+        <div><p class="kicker">Lunaris 11.0 · Crescent Intelligence</p>
           <h1>Centre de contrôle</h1><p>{{ time.format(time.now(),'date') }} · {{ site().city }} · {{ site().timezone }} · {{ time.format(time.now(),'clock') }}</p></div>
         <div class="row">
           <button (click)="settings.set(!settings())" [attr.aria-expanded]="settings()">Personnaliser</button>

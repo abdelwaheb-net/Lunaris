@@ -1,7 +1,7 @@
 <section class="module stack overview" [class.daylight]="sunAltitudeDeg()>=0">
   <div class="row between">
     <div>
-      <p class="kicker">Cosmic Dashboard · Lunaris 10.0</p>
+      <p class="kicker">Cosmic Dashboard · Lunaris 11.0</p>
       <h1>{{ selected().city }} <span>{{ selected().country }}</span></h1>
       <p>{{ dateLabel() }} · {{ localSkyTime() }} · {{ selected().timezone }}</p>
     </div>
@@ -52,8 +52,8 @@
   </div>
   <app-research-overview/>
   <div class="row jump">
-    <a routerLink="/" fragment="today">Éphémérides</a><a routerLink="/" fragment="solar-map">Carte solaire</a>
-    <a routerLink="/" fragment="moon">Cycle lunaire</a><a routerLink="/" fragment="sky">Ciel immersif</a><a routerLink="/" fragment="prieres">Prières</a>
+    <a routerLink="/astronomie" fragment="today">Éphémérides</a><a routerLink="/astronomie" fragment="solar-map">Carte solaire</a>
+    <a routerLink="/astronomie" fragment="moon">Cycle lunaire</a><a routerLink="/astronomie" fragment="sky">Ciel immersif</a><a routerLink="/astronomie" fragment="prieres">Prières</a>
   </div>
 </section>
 <main class="theme-night">

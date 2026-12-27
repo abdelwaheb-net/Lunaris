@@ -1,0 +1,93 @@
+<div class="stack">
+  @if(gregorian()){
+    <section class="panel stack">
+      <div class="row between">
+        <button (click)="move(-1)">{{t('Mois précédent','Previous month','الشهر السابق')}}</button>
+        <h2>{{ui.date(h.date(),{month:'long',year:'numeric'})}}</h2>
+        <button (click)="move(1)">{{t('Mois suivant','Next month','الشهر التالي')}}</button>
+      </div>
+      <div class="month">
+        @for(day of weekdays();track $index){<small>{{day}}</small>}
+        @for(d of cal.days();track d.iso){
+          <button [class.muted]="d.muted" [class.new]="cal.conjunctions().includes(d.iso)" [attr.aria-pressed]="h.date()===d.iso"
+            [attr.aria-label]="ui.date(d.iso)+' · '+names()[d.ref.month-1]+' '+d.ref.day" (click)="h.setDate(d.iso)">
+            {{ui.number(d.day)}} @if(cal.conjunctions().includes(d.iso)){<span>●</span>}<small>{{ui.number(d.ref.day)}}</small>
+          </button>
+        }
+      </div>
+      <small>{{t('● Nouvelle lune calculée. En bas, jour hégirien civil indicatif, indépendant des observations.',
+        '● Calculated new moon. Lower number is the civil Hijri day, independent of sightings.',
+        '● الاقتران المحسوب. الرقم السفلي لليوم الهجري الحسابي مستقل عن الرؤية.')}}</small>
+      <a routerLink="/hilal">{{ui.date(h.date())}} · {{h.rating(h.result().rating)}} ↗</a>
+    </section>
+  }
+  <section id="year" class="stack">
+    <div class="row between">
+      <button (click)="moveYear(-1)">−1 {{t('an','year','سنة')}}</button>
+      <h2>{{ui.number(cal.year())}} {{t('H · Lunaisons','AH · Lunations','هـ · الأشهر القمرية')}}</h2>
+      <button (click)="moveYear(1)">+1 {{t('an','year','سنة')}}</button>
+    </div>
+    <small>{{t('Les noms des mois suivent le calendrier hégirien civil. La liste indique la première possibilité locale, aide optique comprise, dans les 72 h suivant chaque conjonction.',
+      'Month names use the civil Hijri calendar. Listed dates are the first local opportunities, including optical aid, within 72 hours of each conjunction.',
+      'أسماء الشهور حسب التقويم الهجري الحسابي. التواريخ أول فرصة محلية، بما فيها الرؤية بأداة، خلال ٧٢ ساعة بعد الاقتران.')}}</small>
+    <div class="year">
+      <div class="months">
+        @for(m of cal.estimates();track m.month){
+          <button [attr.aria-pressed]="selected()===m.month" [routerLink]="[]" [fragment]="'m'+m.month" (click)="selected.set(m.month)">
+            {{names()[m.month-1]}}<small>{{m.first?ui.date(m.first.date):ui.missing}}</small>
+          </button>
+        }
+      </div>
+      @if(month();as m){
+        <div class="panel stack">
+          <h2>{{names()[m.month-1]}} · {{h.site().city}} · {{h.model()}}</h2>
+          <div class="rule">
+            <h3>1 · {{t('Nouvelle lune calculée','Calculated new moon','الاقتران المحسوب')}}</h3>
+            {{h.time.format(m.conjunction,'stamp')}} · {{h.site().timezone}}
+          </div>
+          <div class="rule">
+            <h3>2 · {{t('Prévision locale','Local forecast','التوقع المحلي')}}</h3>
+            @if(m.first;as first){
+              <a routerLink="/hilal" (click)="h.setDate(first.date)">{{ui.date(first.date)}} · {{h.rating(first.results[h.model()].rating)}} ↗</a>
+              @if(m.unaided;as easy){
+                <p>{{t('Œil nu favorable','Favorable for unaided sighting','فرصة ملائمة بالعين المجردة')}} · {{ui.date(easy.date)}}</p>
+              }
+              <h3>{{t('Premier jour civil possible','Possible first civil day','أول يوم مدني محتمل')}} · {{dates(m.dates)}}</h3>
+              @if(m.month===10){<p>{{t('Aïd al-Fitr estimé','Estimated Eid al-Fitr','تقدير عيد الفطر')}} · {{dates(m.dates)}}</p>}
+              @if(m.month===12){<p>{{t('Aïd al-Adha estimé, 10 Dhul-Hijja','Estimated Eid al-Adha, 10 Dhul-Hijjah','تقدير عيد الأضحى، ١٠ ذو الحجة')}} · {{dates(m.dates,9)}}</p>}
+              <small>{{t('Lendemain de chaque première possibilité retenue, avec instrument ou à l’œil nu. Aucune décision officielle.',
+                'Day after each first predicted opportunity, with optics or unaided. No official decision.',
+                'اليوم التالي لأول فرصة محسوبة بأداة أو بالعين. لا يمثل قرارًا رسميًا.')}}</small>
+            } @else {<p>{{ui.missing}}</p>}
+            <details>
+              <summary>{{t('Prévisions régionales par ville','Regional forecasts by city','توقعات إقليمية حسب المدينة')}}</summary>
+              @for(row of regional();track row.site.city){
+                <div class="row between rule">
+                  <b>{{row.site.names[ui.index()]}}</b>
+                  @if(row.first;as first){<bdi>{{ui.date(first.date)}} · {{h.rating(first.results[h.model()].rating)}}</bdi>}
+                  @else {<small>{{ui.missing}}</small>}
+                </div>
+              }
+            </details>
+          </div>
+          <div class="rule">
+            <h3>3 · {{t('Observations rapportées','Reported observations','الأرصاد المسجلة')}}</h3>
+            <small>{{obs.scope}}</small>
+            @for(report of reports();track report.id){
+              <p>{{report.city}} · {{report.hilal.country}} · {{h.time.format(report.hilal.instant,'stamp')}} ({{h.site().timezone}}) ·
+                {{obs.outcome(report.hilal.seen)}} · {{obs.status(report.hilal.status)}}</p>
+            } @empty {<p>{{obs.journal.busy()?ui.loading:t('Aucun rapport disponible pour cette lunaison.','No reports available for this lunation.','لا توجد تقارير متاحة لهذا الشهر.')}}</p>}
+            <a routerLink="/hilal/historique">{{t('Ouvrir le carnet','Open journal','فتح السجل')}} ↗</a>
+          </div>
+          <div class="rule">
+            <h3>4 · {{t('Annonce officielle','Official announcement','الإعلان الرسمي')}}</h3>
+            @for(item of official();track item.source){
+              <a [href]="item.source" target="_blank" rel="noopener">{{item.authority}} · {{ui.date(item.date)}}</a>
+            } @empty {<p>{{t('Aucune annonce officielle disponible dans Lunaris.','No official announcement available in Lunaris.','لا يتوفر إعلان رسمي في لوناريس.')}}</p>}
+          </div>
+          <small>{{t('Calcul','Calculated','الحساب')}} · {{h.time.format(calculated(),'stamp')}}</small>
+        </div>
+      } @else {<p>{{ui.missing}}</p>}
+    </div>
+  </section>
+</div>

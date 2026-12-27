@@ -19,6 +19,9 @@ export const prayerMethods = {
   egypt: { name: 'Autorité égyptienne', fajr: 19.5, isha: 17.5 }
 };
 export interface Preferences {
+  expertise: 'beginner' | 'intermediate' | 'expert';
+  appearance: 'night' | 'contrast';
+  crescentModel: 'Yallop' | 'Odeh' | 'SAAO' | 'Istanbul';
   locale: 'fr-FR' | 'en-GB' | 'ar-TN';
   units: 'km' | 'mi';
   method: keyof typeof prayerMethods | 'custom';

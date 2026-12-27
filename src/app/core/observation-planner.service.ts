@@ -34,10 +34,13 @@ export class SkyForecastService {
     return new URLSearchParams({latitude:latitude.toFixed(4),longitude:longitude.toFixed(4)});
   }
   refresh(){
+    void this.forecast.load(signal=>this.hourly(signal));
+  }
+  async hourly(signal: AbortSignal, days=3): Promise<ScientificRecord<WeatherPoint>[]> {
     const q=this.params();
     q.set('hourly','cloud_cover,relative_humidity_2m,visibility');
-    q.set('forecast_days','3');q.set('timeformat','unixtime');
-    void this.forecast.load(async signal=>{
+    q.set('forecast_days',String(days));q.set('timeformat','unixtime');
+
       const data=await getJson(config.weather+'?'+q,signal);
       if(!record(data)||!record(data['hourly']))throw new Error();
       const table=data['hourly'], times=table['time'];
@@ -50,7 +53,6 @@ export class SkyForecastService {
         return [{source:'Open-Meteo',instant:t*1000,kind:'forecast',unit:'%, %, m',precision:'horaire',
           value:{cloud,humidity,visibility}}];
       });
-    });
   }
   measure(){
     if(!config.darkness)return;

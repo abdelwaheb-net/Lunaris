@@ -1,7 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { save, stored } from '../../core/remote';
+import type { CrescentObservation } from '../hilal/crescent-observation.service';
 
 export interface Observation {
+  hilal?:CrescentObservation;
   id:string; subject:string; note:string; localTime:string; timezone:string; city:string;
   favorite:boolean; created:number; photo?:Blob; draft:boolean;
 }

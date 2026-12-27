@@ -1,0 +1,90 @@
+<main class="module stack">
+  @let p=time.place();
+  @let sky=core.sky();
+  @let next=h.next();
+  <header class="row between">
+    <div>
+      <p class="kicker">{{time.format(time.minute(),'date')}}</p>
+      <h1>{{p.city}} <span>{{p.country}}</span></h1>
+      <small><bdi>{{p.timezone}}</bdi> · {{ui.angle(p.latitude,3)}} / {{ui.angle(p.longitude,3)}}</small>
+    </div>
+    <a class="btn" routerLink="/hilal/carte" (click)="h.followNext()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18 8-9 0-18"/></svg>
+      {{t('Carte mondiale du Hilal','Hilal world map','خريطة الهلال العالمية')}}
+    </a>
+  </header>
+  <div class="panels">
+    <section class="panel sky" id="sky">
+      <div class="row between">
+        <h2>{{t('Le ciel aujourd’hui','Today’s sky','السماء اليوم')}}</h2>
+        <span class="tag">{{state()}}</span>
+      </div>
+      <div class="panorama" aria-hidden="true">
+        <div class="sun"></div>
+        <app-moon-disc [phase]="sky.phase" [fraction]="sky.illumination"/>
+        <svg viewBox="0 0 600 130" preserveAspectRatio="none">
+          <path fill="#725f8e" opacity=".6" d="M0 87L82 55L110 60L204 28L281 63L318 58L393 84L458 42L484 54L568 23L600 45V130H0Z"/>
+          <path fill="#3c406d" d="M0 55L42 61L85 83L142 67L198 82L273 52L362 78L392 70L476 89L507 81L551 55L600 70V130H0Z"/>
+          <path fill="#111c37" d="M0 68L84 97L120 88L221 110L360 86L409 91L486 75L532 81L600 42V130H0Z"/>
+        </svg>
+      </div>
+      <div class="pair">
+        @for(body of bodies();track body.key){
+          <div [id]="body.key">
+            <div class="row between"><h3>{{body.name}}</h3><bdi>{{ui.angle(body.altitude)}}</bdi></div>
+            <small>{{ui.compass(body.azimuth)}} · {{ui.angle(body.azimuth)}}</small>
+            <div class="times">
+              <span>{{t('Lever','Rise','الطلوع')}}<b>{{time.format(body.rise)}}</b></span>
+              <span>{{t('Coucher','Set','الغروب')}}<b>{{time.format(body.set)}}</b></span>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="rule row between">
+        <small>{{t('Lune éclairée','Moon illuminated','إضاءة القمر')}} · {{ui.number(sky.illumination*100,1,' %')}}</small>
+        <a routerLink="/astronomie">{{t('Éphémérides','Ephemerides','المواقيت الفلكية')}} ↗</a>
+      </div>
+      <small>{{t('Prochaine nouvelle lune','Next new moon','الاقتران القادم')}} · {{time.format(sky.nextNew,'stamp')}}</small>
+    </section>
+    <section class="panel hilal" id="hilal">
+      <div class="row between"><p class="kicker">{{ui.next}}</p><span class="tag">{{h.model()}}</span></div>
+      @if(next && next.best){
+        @let rating=next.results[h.model()].rating;
+        <div>
+          <p>{{ui.date(next.date,{dateStyle:'full'})}}</p>
+          <h2 class="metric" [class.ok]="h.zone(rating)==='favorable'">{{h.rating(rating)}}</h2>
+          <p>{{t('Prévision astronomique pour','Astronomical forecast for','توقع فلكي لموقع')}} {{p.city}}</p>
+        </div>
+        <div class="timing">
+          <div><small>{{t('Quand regarder','When to look','وقت الرصد')}}</small><b>{{time.format(next.best.time,time.local(next.best.time).toPlainDate().toString()===next.date?'hour':'stamp')}}</b></div>
+          <div><small>{{t('Direction','Direction','الاتجاه')}}</small><b>{{ui.compass(next.best.azimuth)}} · {{ui.angle(next.best.azimuth,0)}}</b></div>
+        </div>
+        <small>{{t('Conjonction','Conjunction','الاقتران')}} · {{time.format(next.conjunction,'stamp')}}</small>
+      } @else {
+        <p>{{t('Aucun créneau calculable pour les trois prochaines lunaisons.','No window found for the next three lunations.','لا توجد فرصة محسوبة للدورات الثلاث القادمة.')}}</p>
+      }
+      <div class="row">
+        <a class="btn primary" routerLink="/hilal/prochaine">{{t('Préparer ma soirée','Plan my evening','تخطيط الرصد')}}</a>
+        <a routerLink="/hilal" (click)="h.setDate(time.date())">{{t('Ce soir','Tonight','هذه الليلة')}} ↗</a>
+      </div>
+      @if(next){<small>{{t('Calcul','Calculated','الحساب')}} · {{time.format(next.calculated,'stamp')}} · {{t('Hors météo','Weather excluded','دون الطقس')}}</small>}
+    </section>
+  </div>
+  <section class="panel" id="events">
+    <div class="row between">
+      <h2>{{t('Prochains événements célestes','Upcoming sky events','الأحداث الفلكية القادمة')}}</h2>
+      <a routerLink="/evenements">{{t('Tous les événements','All events','كل الأحداث')}} ↗</a>
+    </div>
+    <div class="events">
+      @for(event of events().slice(0,4); track $index){
+        <a [routerLink]="event.link"><small>{{time.format(event.time,'stamp')}}</small>{{eventTitle(event)}}</a>
+      }
+    </div>
+  </section>
+  <div class="row between links">
+    <a routerLink="/ciel">{{t('Ciel en direct','Live sky','السماء الآن')}}</a>
+    <a routerLink="/conditions">{{t('Planifier la nuit','Plan the night','تخطيط الليلة')}}</a>
+    <a routerLink="/calendrier">{{t('Calendrier','Calendar','التقويم')}}</a>
+    <a routerLink="/commande">{{t('Centre de contrôle','Command center','مركز القيادة')}}</a>
+  </div>
+</main>
