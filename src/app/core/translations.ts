@@ -1,5 +1,6 @@
 import { languages, Locale } from './locales';
 import { notes } from './i18n/notes';
+import { studioEnglish, studioLabels } from './i18n/studio';
 import { english, messages, patterns } from './i18n/messages';
 import fr from './i18n/fr';
 import ar from './i18n/ar';
@@ -104,7 +105,8 @@ function months(locale:Locale){
 }
 function resolve(locale:Locale,key:string):string{
   const lang=locale.slice(0,2);
-  if(lang==='en')return english[key]??key;
+  if(lang==='en')return studioEnglish[key]??english[key]??key;
+  if(studioLabels[key])return studioLabels[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(notes[key])return notes[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(key.startsWith('Muharram|'))return months(locale).join('|');
   if(key==='Ramadan'||key==='Muharram')return months(locale)[key==='Ramadan'?8:0];

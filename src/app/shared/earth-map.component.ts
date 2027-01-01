@@ -85,7 +85,12 @@ export class EarthMapComponent {
         label.textContent=p.name;
         const marker=L.circleMarker(p.coordinates,{color:p.color ?? '#6a4be7',fillOpacity:.85,weight:2,radius:p.radius ?? 6})
           .bindTooltip(label).addTo(group);
-        if(untracked(this.cells)!==null)marker.on('click',()=>this.pick.emit(p.coordinates));
+        if(untracked(this.cells)!==null){
+          // A marker has exact coordinates. A second, bubbled map click would
+          // replace them with the position of the pointer and navigate twice.
+          marker.options.bubblingMouseEvents=false;
+          marker.on('click',()=>this.pick.emit(p.coordinates));
+        }
       }
       const segments:Pair[][]=[];
       for(const p of this.path()){

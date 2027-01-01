@@ -30,6 +30,7 @@ const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadCo
   'hilal': loadHilal,
   'hilal/prochaine': loadHilal,
   'hilal/carte': loadHilal,
+  'hilal/studio': () => import('./features/hilal/studio/hilal-studio.component').then(m => m.HilalStudioComponent),
   'hilal/assistant': loadHilal,
   'hilal/simulateur': () => import('./features/hilal/simulator.component').then(m => m.SimulatorComponent),
   'hilal/conditions': loadHilal,

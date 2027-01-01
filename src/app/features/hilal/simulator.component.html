@@ -3,9 +3,10 @@
   @let f=frame();
   @let p=h.site();
   <header class="row between">
-    <div><p class="kicker">Lunaris 11.2 · {{p.city}}</p><h1>{{l('Hilal simulator')}}</h1></div>
+    <div><p class="kicker">Lunaris 12.0 · {{p.city}}</p><h1>{{l('Hilal simulator')}}</h1></div>
     <nav class="row">
       <a routerLink="/hilal">{{l('Hilal forecast')}}</a>
+      <a class="btn primary" routerLink="/hilal/studio" [fragment]="mode()===0?'ground':'vision'">Hilal Studio</a>
       <a class="btn" routerLink="/hilal/carte">{{l('Hilal world map')}}</a>
       <a routerLink="/hilal/assistant">{{l('Observation assistant')}}</a>
       <a routerLink="/hilal/calendrier">{{l('Islamic months')}}</a>
@@ -68,7 +69,7 @@
             <button (click)="step(5)" [title]="l('Forward')">+5 min</button>
           </div>
           <div class="row" dir="ltr">
-            @for(n of [1,5,10];track n){<button (click)="speed.set(n)" [attr.aria-pressed]="speed()===n">×{{n}}</button>}
+            @for(n of [1,5,10,50];track n){<button (click)="speed.set(n)" [attr.aria-pressed]="speed()===n">×{{n}}</button>}
           </div>
         </div>
         <div class="scrub" dir="ltr">

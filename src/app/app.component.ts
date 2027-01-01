@@ -88,7 +88,7 @@ export class AppComponent {
       document.documentElement.lang=this.locale();
       document.documentElement.dir=this.ui.rtl()?'rtl':'ltr';
       const path=this.path().slice(1);
-      const title=path===''?'Crescent Intelligence':this.labels().destinations[path] ??
+      const title=path===''?'Hilal 3D & Vision':this.labels().destinations[path] ??
         menuGroups(this.ui,'').flatMap(g=>[...g.links,...g.more]).find(d=>d.url===path)?.title;
       if(title)document.title=title+' · Lunaris 11.0';
     });

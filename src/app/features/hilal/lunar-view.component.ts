@@ -22,72 +22,25 @@ export class PhaseDiscComponent {
 }
 
 @Component({
-  selector:'app-lunar-view',imports:[PhaseDiscComponent],
+  selector:'app-lunar-surface',imports:[PhaseDiscComponent],
   template:`
-    <div class="viewport" #surface [style.background]="sky()" [attr.data-air]="air()"
-      [attr.data-mode]="mode()" (pointerdown)="start($event)" (pointermove)="drag($event)"
-      (pointerup)="release()" (pointercancel)="release()" (lostpointercapture)="release()"
-      (wheel)="wheel($event)" [attr.aria-label]="ui.label('Hilal simulator')">
-      <div class="stars" [style.opacity]="darkness()"></div>
-      <div class="disc" [style.transform]="'scale('+scale()+') rotate('+rotation()+'deg)'">
-        <canvas #canvas [hidden]="fallback()"></canvas>
-        @if(fallback()){<app-phase-disc [frame]="frame()" [shade]="earthshine()" [style.filter]="'brightness('+brightness()+')'"/>}
-      </div>
-      <div class="veil"></div>
-      <div class="reticle"></div>
-      <div class="reading"><bdi>{{ui.angle(frame().azimuth)}} · {{ui.angle(frame().altitude)}}</bdi>
-        @if(frame().altitude<0){<strong>{{ui.label('Below horizon')}}</strong>}
-        @if(frame().solarAltitude>=0){<strong>{{ui.label('Daylight')}}</strong>}
-      </div>
-      <div class="bottom"><span>{{fallback()?'2D':'3D'}} · {{ui.label('Illustration')}}</span>
-        <bdi>×{{ui.number(scale(),2)}} · {{ui.angle(rotation(),0)}}</bdi></div>
-    </div>`,
-  styles:[`
-    :host{display:block;min-width:0}
-    .viewport{isolation:isolate;position:relative;display:grid;place-items:center;min-height:320px;aspect-ratio:1.1;overflow:hidden;cursor:grab;touch-action:pan-y;border-radius:20px;border:1px solid #8aafe633}
-    .viewport:active{cursor:grabbing}.viewport>*{pointer-events:none}
-    .stars,.veil,.reticle{position:absolute;inset:0}
-    .stars{background-image:radial-gradient(#d6e2ffab .6px,transparent 1.1px),radial-gradient(#f2c6a8 .5px,transparent 1px),radial-gradient(#a8cfff66 .5px,transparent 1px);background-size:113px 89px,187px 207px,43px 57px}
-    .disc{width:min(72%,54vh);aspect-ratio:1;position:relative;filter:drop-shadow(0 0 22px #d9eaff1a)}
-    canvas,app-phase-disc{position:absolute;width:100%;height:100%}
-    .reticle{box-shadow:inset 0 0 80px #01051366}
-    [data-mode="1"] .reticle{background:radial-gradient(circle,#0000 44%,#000a 48%,#01040d 50%)}
-    [data-mode="2"] .reticle{background:radial-gradient(circle,#0000 55%,#000d 60%)}
-    [data-mode="3"] .reticle{inset:12%;border:1px solid #e4edff50;background:repeating-linear-gradient(90deg,#fff2 0 1px,transparent 1px 33.33%),repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 33.33%)}
-    [data-air="1"] .veil,[data-air="2"] .veil{background:radial-gradient(ellipse at 50% 38%,#bac8d7aa,transparent 43%),radial-gradient(ellipse at 10% 72%,#e0e9ee,transparent 40%),radial-gradient(ellipse at 80% 64%,#ced0dfcc,transparent 33%);opacity:.44}
-    [data-air="2"] .veil{opacity:.96;background-color:#718197bd;backdrop-filter:blur(7px)}
-    [data-air="3"] .veil{background:linear-gradient(#bcd2db33,#f4dbc5a8);backdrop-filter:blur(2px)}
-    [data-air="4"] .veil{background:linear-gradient(#bf804644,#ea9b5cbb);backdrop-filter:contrast(.7)}
-    [data-air="5"] .veil{background:radial-gradient(ellipse at 40% 115%,#ffb763ee,#efa4aa55,transparent 84%)}
-    .reading,.bottom{position:absolute;inset-inline:12px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;color:white;font-size:12px}
-    .reading{top:12px}.bottom{bottom:12px}.reading>*,.bottom>*{padding:5px 8px;background:#071124cc;border-radius:8px}.reading strong{color:#ffde9a}
-  `]
+    <canvas #canvas [hidden]="fallback()"></canvas>
+    @if(fallback()){<app-phase-disc [frame]="frame()" [shade]="earthshine()" [style.filter]="'brightness('+brightness()+')'"/>}
+  `,
+  styles:[':host{display:block;position:relative;aspect-ratio:1}canvas,app-phase-disc{position:absolute;inset:0;width:100%;height:100%}']
 })
-export class LunarViewComponent {
-  readonly ui=inject(LunarisText);
+export class LunarSurfaceComponent {
   readonly frame=input.required<LunarFrame>();
-  readonly air=input(0);
-  readonly mode=input(0);
-  readonly rotation=model(0);
-  readonly zoom=model(1);
   readonly brightness=input(1);
   readonly earthshine=input(true);
-  readonly scale=computed(()=>this.zoom()*[.63,.86,1.23,1][this.mode()]*this.frame().diameter/31);
-  readonly darkness=computed(()=>Math.min(1,Math.max(0,-this.frame().solarAltitude/13)));
-  readonly sky=computed(()=>{
-    const d=this.darkness();
-    const sun=this.frame().solarAltitude;
-    const haze=Math.max(0,1-Math.abs(sun+3)/10);
-    return 'radial-gradient(ellipse at 30% 120%,rgba(244,146,78,'+haze+'),transparent 72%),linear-gradient(hsl(222,58%,'+(32-28*d)+'%),hsl(211,50%,'+(62-51*d)+'%))';
-  });
-  readonly fallback=signal(false);
+  readonly fallback=model(false);
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly ready=signal(false);
   private renderer?:THREE.WebGLRenderer;
   private texture?:THREE.Texture;
   private observer?:ResizeObserver;
   private closed=false;
-  private pointer?:{id:number;x:number;angle:number};
+
   private readonly scene=new THREE.Scene();
   private readonly camera=new THREE.OrthographicCamera(-1.03,1.03,1.03,-1.03,.1,10);
   private readonly uniforms={
@@ -150,6 +103,72 @@ export class LunarViewComponent {
     this.renderer?.setSize(size,size,false);this.draw();
   }
   private draw(){if(!this.closed)this.renderer?.render(this.scene,this.camera);}
+  ngOnDestroy(){
+    this.closed=true;this.observer?.disconnect();this.texture?.dispose();this.mesh.geometry.dispose();
+    this.material.dispose();this.renderer?.dispose();
+  }
+}
+
+@Component({
+  selector:'app-lunar-view',imports:[LunarSurfaceComponent],
+  template:`
+    <div class="viewport" #surface [style.background]="sky()" [attr.data-air]="air()"
+      [attr.data-mode]="mode()" (pointerdown)="start($event)" (pointermove)="drag($event)"
+      (pointerup)="release()" (pointercancel)="release()" (lostpointercapture)="release()"
+      (wheel)="wheel($event)" [attr.aria-label]="ui.label('Hilal simulator')">
+      <div class="stars" [style.opacity]="darkness()"></div>
+      <div class="disc" [style.transform]="'scale('+scale()+') rotate('+rotation()+'deg)'">
+        <app-lunar-surface [frame]="frame()" [earthshine]="earthshine()" [brightness]="brightness()" [(fallback)]="fallback"/>
+      </div>
+      <div class="veil"></div>
+      <div class="reticle"></div>
+      <div class="reading"><bdi>{{ui.angle(frame().azimuth)}} · {{ui.angle(frame().altitude)}}</bdi>
+        @if(frame().altitude<0){<strong>{{ui.label('Below horizon')}}</strong>}
+        @if(frame().solarAltitude>=0){<strong>{{ui.label('Daylight')}}</strong>}
+      </div>
+      <div class="bottom"><span>{{fallback()?'2D':'3D'}} · {{ui.label('Illustration')}}</span>
+        <bdi>×{{ui.number(scale(),2)}} · {{ui.angle(rotation(),0)}}</bdi></div>
+    </div>`,
+  styles:[`
+    :host{display:block;min-width:0}
+    .viewport{isolation:isolate;position:relative;display:grid;place-items:center;min-height:320px;aspect-ratio:1.1;overflow:hidden;cursor:grab;touch-action:pan-y;border-radius:20px;border:1px solid #8aafe633}
+    .viewport:active{cursor:grabbing}.viewport>*{pointer-events:none}
+    .stars,.veil,.reticle{position:absolute;inset:0}
+    .stars{background-image:radial-gradient(#d6e2ffab .6px,transparent 1.1px),radial-gradient(#f2c6a8 .5px,transparent 1px),radial-gradient(#a8cfff66 .5px,transparent 1px);background-size:113px 89px,187px 207px,43px 57px}
+    .disc{width:min(72%,54vh);aspect-ratio:1;position:relative;filter:drop-shadow(0 0 22px #d9eaff1a)}
+    app-lunar-surface{position:absolute;width:100%;height:100%}
+    .reticle{box-shadow:inset 0 0 80px #01051366}
+    [data-mode="1"] .reticle{background:radial-gradient(circle,#0000 44%,#000a 48%,#01040d 50%)}
+    [data-mode="2"] .reticle{background:radial-gradient(circle,#0000 55%,#000d 60%)}
+    [data-mode="3"] .reticle{inset:12%;border:1px solid #e4edff50;background:repeating-linear-gradient(90deg,#fff2 0 1px,transparent 1px 33.33%),repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 33.33%)}
+    [data-air="1"] .veil,[data-air="2"] .veil{background:radial-gradient(ellipse at 50% 38%,#bac8d7aa,transparent 43%),radial-gradient(ellipse at 10% 72%,#e0e9ee,transparent 40%),radial-gradient(ellipse at 80% 64%,#ced0dfcc,transparent 33%);opacity:.44}
+    [data-air="2"] .veil{opacity:.96;background-color:#718197bd;backdrop-filter:blur(7px)}
+    [data-air="3"] .veil{background:linear-gradient(#bcd2db33,#f4dbc5a8);backdrop-filter:blur(2px)}
+    [data-air="4"] .veil{background:linear-gradient(#bf804644,#ea9b5cbb);backdrop-filter:contrast(.7)}
+    [data-air="5"] .veil{background:radial-gradient(ellipse at 40% 115%,#ffb763ee,#efa4aa55,transparent 84%)}
+    .reading,.bottom{position:absolute;inset-inline:12px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;color:white;font-size:12px}
+    .reading{top:12px}.bottom{bottom:12px}.reading>*,.bottom>*{padding:5px 8px;background:#071124cc;border-radius:8px}.reading strong{color:#ffde9a}
+  `]
+})
+export class LunarViewComponent {
+  readonly ui=inject(LunarisText);
+  readonly frame=input.required<LunarFrame>();
+  readonly air=input(0);
+  readonly mode=input(0);
+  readonly rotation=model(0);
+  readonly zoom=model(1);
+  readonly brightness=input(1);
+  readonly earthshine=input(true);
+  readonly scale=computed(()=>this.zoom()*[.63,.86,1.23,1][this.mode()]*this.frame().diameter/31);
+  readonly darkness=computed(()=>Math.min(1,Math.max(0,-this.frame().solarAltitude/13)));
+  readonly sky=computed(()=>{
+    const d=this.darkness();
+    const sun=this.frame().solarAltitude;
+    const haze=Math.max(0,1-Math.abs(sun+3)/10);
+    return 'radial-gradient(ellipse at 30% 120%,rgba(244,146,78,'+haze+'),transparent 72%),linear-gradient(hsl(222,58%,'+(32-28*d)+'%),hsl(211,50%,'+(62-51*d)+'%))';
+  });
+  readonly fallback=signal(false);
+  private pointer?:{id:number;x:number;angle:number};
   start(e:PointerEvent){
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     this.pointer={id:e.pointerId,x:e.clientX,angle:this.rotation()};
@@ -163,9 +182,5 @@ export class LunarViewComponent {
     if(e.ctrlKey)return;
     e.preventDefault();
     this.zoom.set(Math.max(.4,Math.min(3,this.zoom()-Math.sign(e.deltaY)*.1)));
-  }
-  ngOnDestroy(){
-    this.closed=true;this.observer?.disconnect();this.texture?.dispose();this.mesh.geometry.dispose();
-    this.material.dispose();this.renderer?.dispose();
   }
 }

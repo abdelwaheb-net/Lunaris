@@ -7,7 +7,7 @@
   @let calendar=page==='calendrier';
   <header class="row between">
     <div>
-      <p class="kicker" lang="en">Lunaris 11.2 · Crescent Intelligence</p>
+      <p class="kicker" lang="en">Lunaris 12.0 · Hilal 3D & Vision</p>
       <h1>{{title(path)}}</h1>
       <p>{{place.city}} · {{place.country}} · <bdi>{{place.timezone}}</bdi> ·
         <bdi>{{ui.angle(place.latitude,3)}} / {{ui.angle(place.longitude,3)}}</bdi></p>
@@ -69,6 +69,7 @@
           <div class="row">
             @if(page!=='assistant'){<a class="btn primary" routerLink="/hilal/assistant">{{title('hilal/assistant')}}</a>}
             <a class="btn" routerLink="/hilal/carte">{{title('hilal/carte')}}</a>
+            <a class="btn primary" routerLink="/hilal/studio" (click)="h.prepareSimulation()">Hilal Studio</a>
             <a class="btn primary" routerLink="/hilal/simulateur" (click)="h.prepareSimulation()">{{title('hilal/simulateur')}}</a>
             @if(page!=='prochaine'){<a routerLink="/hilal/prochaine">{{title('hilal/prochaine')}}</a>}
           </div>

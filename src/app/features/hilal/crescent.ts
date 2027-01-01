@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import { AngleBetween, Body, Equator, EquatorFromVector, GeoVector, Horizon, KM_PER_AU,
   Observer, Refraction, RotateVector, Rotation_EQJ_EQD, SearchMoonPhase, SearchRiseSet } from 'astronomy-engine';
 import { dayMs, hour, minute } from '../../core/config';
-import { direction } from '../../core/ephemeris';
+import { radii } from '../../core/body-facts';
 import { Location } from '../../models/astronomy.models';
 import { classify, Geometry, Model, Results, unavailable, zone } from './visibility-models';
 
@@ -21,15 +21,28 @@ export interface Evening {
   reason: 'noSun' | 'noMoon' | 'before' | 'set' | 'outside' | 'missing' | null;
 }
 const rad = Math.PI / 180;
-const lunarRadiusKm = 1737.4;
+const lunarRadiusKm = radii['Lune'];
 
 export function geometry(time: number, site: Observer): Geometry {
+  return geometrySample(time, site).result;
+}
+
+// The same apparent geocentric vectors are used for the live frame and
+// for the path sampled over a lunation. All path samples share one EQD frame.
+export function geocentric(body:Body, date:Date, rotation=Rotation_EQJ_EQD(date)){
+  const vector=GeoVector(body,date,true);
+  return {vector,ofDate:RotateVector(rotation,vector)};
+}
+
+// Keep the source vectors for the Studio. Grid workers and evening records
+// retain only scalar geometry, independent of the rendering library.
+export function geometrySample(time: number, site: Observer) {
   const date = new Date(time);
   const rotation = Rotation_EQJ_EQD(date);
   const geo = (body: Body) => {
-    const vector = GeoVector(body, date, true);
-    const eq = EquatorFromVector(RotateVector(rotation, vector));
-    return { vector, altitude: Horizon(date, site, eq.ra, eq.dec).altitude };
+    const {vector,ofDate} = geocentric(body,date,rotation);
+    const eq = EquatorFromVector(ofDate);
+    return { vector, ofDate, altitude: Horizon(date, site, eq.ra, eq.dec).altitude };
   };
   const moon = geo(Body.Moon), sun = geo(Body.Sun);
   const geoElongation = AngleBetween(moon.vector, sun.vector);
@@ -37,8 +50,8 @@ export function geometry(time: number, site: Observer): Geometry {
   const s = Equator(Body.Sun, date, site, true, true);
   const hm = Horizon(date, site, m.ra, m.dec);
   const hs = Horizon(date, site, s.ra, s.dec);
-  const apparentMoon = direction(Body.Moon, time, site);
-  const apparentSun = direction(Body.Sun, time, site);
+  const apparentMoon = Horizon(date, site, m.ra, m.dec, 'normal');
+  const apparentSun = Horizon(date, site, s.ra, s.dec, 'normal');
   const sd = Math.asin(lunarRadiusKm / (m.dist * KM_PER_AU)) / rad;
   const lower = hm.altitude - sd;
   const arcl = AngleBetween(m.vec, s.vec);
@@ -46,7 +59,7 @@ export function geometry(time: number, site: Observer): Geometry {
   const cosine = Math.sin(apparentMoon.altitude * rad) * Math.sin(apparentSun.altitude * rad) +
     Math.cos(apparentMoon.altitude * rad) * Math.cos(apparentSun.altitude * rad) * Math.cos(daz * rad);
   const result = {
-    time, ...apparentMoon, daz, elongation: Math.acos(Math.max(-1, Math.min(1, cosine))) / rad,
+    time, altitude:apparentMoon.altitude, azimuth:apparentMoon.azimuth, daz, elongation: Math.acos(Math.max(-1, Math.min(1, cosine))) / rad,
     apparentArc: apparentMoon.altitude - apparentSun.altitude,
     geoArc: moon.altitude - sun.altitude, geoElongation,
     airlessArc: hm.altitude - hs.altitude,
@@ -56,7 +69,7 @@ export function geometry(time: number, site: Observer): Geometry {
     yallopWidth: 60 * sd * (1 - Math.cos(geoElongation * rad))
   };
   if (!Object.values(result).every(Number.isFinite)) throw new Error('Geometry unavailable');
-  return result;
+  return {result, moon:m, sun:s, sd, apparentSun, rotation, geoMoon:moon.ofDate, geoSun:sun.ofDate};
 }
 
 export function localDate(time: number, timezone: string) {
@@ -99,7 +112,13 @@ export function evening(date: string, place: Location): Evening {
     const ts = SearchRiseSet(Body.Sun, site, -1, new Date(start), (end-start)/dayMs)?.date.getTime();
     const cycle = cycleAt(ts ?? start);
     if (cycle) [out.conjunction, out.nextNew] = cycle;
-    if (ts == null || ts >= end || ts < start) return {...out, reason:'noSun'};
+    if (ts == null || ts >= end || ts < start) {
+      // A polar day or night does not preclude a lunar setting. There is
+      // no sunset to anchor a lag or a visibility window on this civil day.
+      const lunar = SearchRiseSet(Body.Moon, site, -1, new Date(start), (end-start)/dayMs)?.date.getTime();
+      if (lunar != null && lunar >= start && lunar < end) out.moonset = lunar;
+      return {...out, reason:'noSun'};
+    }
     out.sunset = ts;
     out.dusk = geometry(ts, site);
     // Select the adjacent setting on the correct side of sunset, even past midnight.

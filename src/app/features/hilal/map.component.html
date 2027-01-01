@@ -28,6 +28,7 @@
       <div class="row">
         <button (click)="world()">{{l('World view')}}</button>
         <button (click)="zoomSite();opened.set(true)">{{ui.location}}</button>
+        <label class="row"><input type="checkbox" [checked]="autoStudio()" (change)="autoStudio.set(!autoStudio())">{{l('Open Studio on map click')}}</label>
         <label class="row"><input type="checkbox" [checked]="reports()" (change)="reports.set(!reports())">{{l('Hilal reports')}} ({{sightings().length}})</label>
       </div>
       @if(reports()){
@@ -55,6 +56,7 @@
           <h3>{{ui.date(e.date)}} · {{h.model()}}</h3>
           <div class="row"><i [style.background]="palette[ratings.indexOf(h.result().rating)]"></i><b>{{h.rating(h.result().rating)}}</b></div>
           <p>{{h.reason()||h.explanation(h.model())}}</p>
+          <a class="btn" routerLink="/hilal/studio" fragment="ground">Hilal Studio</a>
           <a class="btn primary" routerLink="/hilal/simulateur" (click)="h.prepareSimulation()">{{l('Simulate here')}}</a>
           <h3>{{ui.sunset}}</h3>
           @for(row of metrics();track $index){<div class="rule row between"><small>{{row[0]}}</small><bdi>{{row[1]}}</bdi></div>}

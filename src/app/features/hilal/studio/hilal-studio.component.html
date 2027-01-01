@@ -1,0 +1,204 @@
+<main class="module stack">
+  @let p=h.site();
+  @let f=frame();
+  @let e=h.forecast();
+  <header class="row between">
+    <div>
+      <p class="kicker" dir="ltr">Lunaris 12.0 · Hilal 3D &amp; Vision</p>
+      <h1>Hilal Studio</h1>
+    </div>
+    <nav class="row">
+      <a routerLink="/hilal/simulateur">{{l('Hilal simulator')}}</a>
+      <a class="btn" routerLink="/hilal/carte" [state]="{studio:true}" (click)="openMap()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>
+        {{l('Hilal world map')}}
+      </a>
+    </nav>
+  </header>
+  <div class="context" #top>
+    <button class="site" (click)="tab('site');controls.scrollIntoView({block:'nearest'})" [attr.aria-pressed]="panel()==='site'">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+      <span><bdi>{{p.city}}</bdi><small><bdi>{{p.timezone}}</bdi></small></span>
+    </button>
+    <label>{{l('Local date')}}
+      <input type="date" min="1900-01-01" max="2100-12-31" #dateInput [value]="date()"
+        (change)="change(dateInput.value,clock());dateInput.value=date()">
+    </label>
+    <label>{{l('Local time')}}
+      <input type="time" #clockInput [value]="clock()" (change)="change(date(),clockInput.value);clockInput.value=clock()">
+    </label>
+    <app-expertise-selector/>
+    <label>{{ui.model}}
+      <select #model [value]="h.model()" (change)="h.select(model.value)">
+        @for(m of h.models;track m){<option [value]="m">{{m}}</option>}
+      </select>
+    </label>
+  </div>
+  @if(failed()){<small class="warm" role="alert">{{l('Invalid or ambiguous local time.')}} · 1900 – 2100</small>}
+  <div class="workspace">
+    <div class="deck">
+      <section class="visual">
+        <div class="row between switcher">
+          <div class="row">
+            @for(item of views;track item[0]){
+              <button [attr.aria-pressed]="view()===item[0]" (click)="show(item[0])">
+                @switch(item[0]){
+                  @case('space'){<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="12" ry="4" transform="rotate(-32 12 12)"/></svg>}
+                  @case('ground'){<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h20M5 20h14M6 16a6 6 0 1 1 12 0M12 3v3M3 7l2 2M21 7l-2 2"/></svg>}
+                  @case('vision'){<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12q11-16 22 0-11 16-22 0Z"/><circle cx="12" cy="12" r="4"/></svg>}
+                }
+                {{l(item[1])}}
+              </button>
+            }
+          </div>
+          <time dir="ltr" [title]="utc()+' UTC'">{{time.format(instant(),'clock')}}</time>
+        </div>
+        @if(f){
+          @if(view()==='space'){
+            <app-earth-moon-sun [frame]="f"/>
+          }@else{
+            <app-ground-view [frame]="f" (instrument)="instrument($event)"/>
+          }
+        }@else{<p class="missing" role="status">{{ui.missing}}</p>}
+      </section>
+      <app-astronomical-timeline [simulation]="this"/>
+    </div>
+    <aside class="panel controls" #controls>
+      <div class="tabs">
+        @for(item of panels;track item[0]){
+          <button [attr.aria-pressed]="panel()===item[0]" (click)="tab(item[0])">{{l(item[1])}}</button>
+        }
+      </div>
+      @switch(panel()){
+        @case('site'){
+          <app-hilal-site [manual]="true"/>
+          <small>{{l('Site privacy')}}</small>
+          @if(p.elevation==null){<small>{{l('Elevation')}} · {{ui.missing}} · {{l('Calculation height')}} 0 m</small>}
+        }
+        @case('air'){
+          <div class="row between"><h2>{{l('Atmosphere')}}</h2><button (click)="resetAir()">{{l('Reset')}}</button></div>
+          <p>{{l('Visual effects only')}}</p>
+          @for(row of v.layers;track row[0]){
+            <label class="range">
+              <span class="row between">{{l(row[1])}} <bdi>{{ui.number(v.air()[row[0]],0,' %')}}</bdi></span>
+              <input #air type="range" min="0" max="100" [value]="v.air()[row[0]]" (input)="v.adjust(row[0],+air.value)">
+            </label>
+          }
+          <small>{{l('Weather excluded')}} · {{l('Astronomical forecast')}}</small>
+          <app-hilal-weather [detailed]="true"/>
+        }
+        @case('optics'){
+          <p class="kicker">Hilal Vision</p>
+          <div class="row between"><h2>{{l(v.mode()===3?'Photography':v.modes[v.mode()])}}</h2><button (click)="v.reset()">{{l('Reset')}}</button></div>
+          <p>{{l('Field of view')}} · {{ui.angle(v.horizontal(),2)}}</p>
+          @for(row of displayControls;track row.name){
+            <label class="range">
+              <span class="row between">{{l(row.name)}}<bdi>{{ui.number(row.value(),1,row.unit)}}</bdi></span>
+              <input #input type="range" [min]="row.min" [max]="row.max" [step]="row.step" [value]="row.value()" (input)="row.value.set(+input.value)">
+            </label>
+          }
+          <label class="row"><input type="checkbox" [checked]="v.earthshine()" (change)="v.earthshine.set(!v.earthshine())">{{l('Earthshine')}}</label>
+          <p>{{l('Visual effects only')}}</p>
+          @if(v.mode()===3){<small>{{l('No camera prediction')}}</small>}
+          <button (click)="tab('air')">{{l('Atmosphere')}} ↗</button>
+        }
+        @case('science'){
+          @if(f){
+            <div class="row phase">
+              <div class="disc">
+                <app-phase-disc [frame]="f"/>
+                @if(f.tilt!=null){
+                  <svg viewBox="-120 -120 240 240" aria-hidden="true">
+                    <path d="M-120 0h240M0 -120v240" stroke-dasharray="3 9" opacity=".6"/>
+                    <g [attr.transform]="'rotate('+f.tilt+')'">
+                      <path d="M-119 0h18M101 0h18M0 -101v-17" stroke="#ffca82" stroke-width="4"/>
+                    </g>
+                  </svg>
+                }
+              </div>
+              <div><p class="kicker">{{l('Moon')}}</p><h2>{{phase()}}</h2>
+                <strong>{{ui.number(f.fraction*100,3,' %')}}</strong>
+              </div>
+            </div>
+            <p class="sub">{{l('Topocentric')}} · {{ui.compass(f.azimuth)}}</p>
+            @for(row of metrics();track row[0]){
+              @if(row[0]!=='Illumination'&&row[0]!=='Sun'&&row[0]!=='ARCL (geo)'){
+                <div class="row rule between"><small>{{l(row[0])}}</small><bdi>{{row[1]}}</bdi></div>
+              }
+            }
+            @if(h.level()==='beginner'){
+              <div class="row rule between"><small>{{l('Tilt')}}</small><bdi>{{ui.angle(f.tilt,2)}}</bdi></div>
+              <div class="row rule between"><small>{{l('Position angle')}}</small><bdi>{{ui.angle(f.positionAngle,2)}}</bdi></div>
+            }
+            <div class="row rule between"><small>{{l('Cusp directions')}}</small><bdi>{{horns()}}</bdi></div>
+            <small>{{l('Tilt')}} · ↑ ↻ &nbsp; {{l('Position angle')}} · {{l('N')}} → {{l('E')}}</small>
+            <p class="sub">{{l('Sun')}} · {{ui.compass(f.solarAzimuth)}}</p>
+            <div class="row rule between"><small>{{l('Altitude')}}</small><bdi>{{ui.angle(f.solarAltitude,2)}}</bdi></div>
+            <div class="row rule between"><small>{{l('Azimuth')}}</small><bdi>{{ui.angle(f.solarAzimuth,2)}}</bdi></div>
+            @if(h.level()!=='beginner'){
+              <p class="sub">{{l('Geocentric')}} · EQD</p>
+              <div class="row rule between"><small>{{l('Earth')}} – {{l('Moon')}}</small><bdi>{{ui.prefs.distance(f.space.moon.length())}}</bdi></div>
+              <div class="row rule between"><small>{{l('Earth')}} – {{l('Sun')}}</small><bdi>{{ui.prefs.distance(f.space.sun.length())}}</bdi></div>
+              <div class="row rule between"><small>{{l('Elongation')}}</small><bdi>{{ui.angle(f.geoElongation,3)}}</bdi></div>
+              <small dir="ltr">{{utc()}} UTC</small>
+            }
+          }@else{<p>{{ui.missing}}</p>}
+        }
+      }
+    </aside>
+  </div>
+  <section class="panel evening">
+    <div>
+      <p class="kicker">{{l('Astronomical forecast')}} · {{ui.date(e.date)}}</p>
+      <h2>{{h.model()}} · {{h.rating(h.result().rating)}} {{h.result().code}}</h2>
+      <p>{{h.reason()||h.explanation(h.model())}}</p>
+      @if(h.divergent()){<small class="warm">{{l('Models disagree on visibility conditions.')}}</small>}
+      <small>{{l('Observing window')}} · <bdi>{{window(e)}}</bdi></small>
+      <small>{{l('Setting interval')}} · <bdi>{{ui.number(e.lag,1,' min')}}</bdi></small>
+    </div>
+    @for(event of settings();track $index){
+      <div>
+        <div class="row between">
+          <b>{{event.name}}</b>
+          <button [disabled]="event.at==null" (click)="seek(event.at);show('ground');top.scrollIntoView()">
+            {{time.format(event.at,'stamp')}} ↗
+          </button>
+        </div>
+        @for(body of [event.sun,event.moon];track $index){
+          <div class="row rule between">
+            <small>{{l($index?'Moon':'Sun')}}</small>
+            <bdi>{{ui.angle(body?.altitude,2)}} / {{ui.angle(body?.azimuth,2)}}</bdi>
+          </div>
+        }
+        <small>{{l('Altitude')}} / {{l('Azimuth')}} · {{l('Topocentric')}}</small>
+      </div>
+    }
+  </section>
+  <div class="row between">
+    <div class="row">
+      <button [attr.aria-pressed]="compare()==='places'" (click)="compare.set('places')">{{l('City')}} · {{h.model()}}</button>
+      <button [attr.aria-pressed]="compare()==='models'" (click)="compare.set('models')">{{l('Compare models')}}</button>
+    </div>
+    <a routerLink="/hilal/historique" fragment="contribute">{{l('Log an observation')}} ↗</a>
+  </div>
+  <section class="panel" [hidden]="compare()!=='places'">
+    <app-location-comparison [instant]="instant()" (visit)="visit($event,top)"/>
+  </section>
+  @if(compare()==='models'){<app-hilal-comparison/>}
+  <footer>
+    <p>{{l('Simulation disclaimer')}}</p>
+    <details>
+      <summary>{{l('Ephemerides')}} · Astronomy Engine</summary>
+      <p>{{l('Coordinate note')}}</p>
+      <p>{{l('Tilt')}} · {{l('Cusp directions')}} · ↑ ↻ &nbsp; {{l('Position angle')}} · {{l('N')}} → {{l('E')}}</p>
+      <p>{{l('Elevation')}} · {{p.elevation==null?ui.missing:ui.number(p.elevation,1,' m')}}
+        @if(p.elevation==null){ · {{l('Calculation height')}} 0 m }
+      </p>
+      <small>{{l('Calculated')}} · {{time.format(e.calculated,'stamp')}} · <bdi>{{p.timezone}}</bdi></small>
+    </details>
+    <small>
+      <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth II</a> ·
+      <a href="https://science.nasa.gov/svs/cgi-moon-kit/" target="_blank" rel="noopener">NASA / GSFC · LROC / ASU · Ernie Wright</a>
+    </small>
+  </footer>
+</main>

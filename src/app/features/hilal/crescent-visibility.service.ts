@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { Temporal } from '@js-temporal/polyfill';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { dayMs } from '../../core/config';
@@ -16,12 +16,6 @@ export class CrescentVisibilityService {
   readonly level = computed(() => this.ui.prefs.value().expertise);
   readonly zone = zone;
   private readonly manual = signal<string | null>(null);
-  readonly simulationStart=signal<number|null>(null);
-  prepareSimulation(){
-    this.setDate(this.date());
-    const e=this.forecast();
-    this.simulationStart.set(e.best?.time ?? e.sunset);
-  }
   // Recompute ephemerides only when the local day or the site changes.
   private readonly candidates = computed(() => {
     const place = this.site();
@@ -42,6 +36,18 @@ export class CrescentVisibilityService {
   readonly next = computed(() => this.upcoming()[0] ?? null);
   readonly date = computed(() => this.manual() ?? this.next()?.date ?? this.time.date());
   readonly forecast = computed(() => evening(this.date(),this.site()));
+  // A single cursor survives route changes. A different site or evening gets
+  // its own ephemeris. Local noon is only a clock origin on days without sunset.
+  private initialTime(){
+    const e=this.forecast();
+    return e.best?.time ?? e.sunset ?? Temporal.PlainDate.from(e.date)
+      .toZonedDateTime({timeZone:this.site().timezone,plainTime:'12:00'}).epochMilliseconds;
+  }
+  readonly simulationTime=linkedSignal(()=>this.initialTime());
+  prepareSimulation(){
+    this.setDate(this.date());
+    this.simulationTime.set(this.initialTime());
+  }
   readonly result = computed(() => this.forecast().results[this.model()]);
   readonly divergent = computed(() => {
     const results = this.forecast().results;

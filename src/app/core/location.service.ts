@@ -52,14 +52,14 @@ export class LocationService {
     signal.throwIfAborted();
     return Promise.all((data.results ?? []).map(async place => {
       let timezone = place.timezone;
+      if (timezone) {
+        try {
+          timezone = new Intl.DateTimeFormat('fr', { timeZone: timezone }).resolvedOptions().timeZone;
+        } catch { timezone = undefined; }
+      }
       if (!timezone) {
         const { default: lookup } = await import('@photostructure/tz-lookup');
         timezone = lookup(place.latitude, place.longitude);
-      }
-      try {
-        timezone = new Intl.DateTimeFormat('fr', { timeZone: timezone }).resolvedOptions().timeZone;
-      } catch {
-        timezone = 'UTC';
       }
       return {
         label: [place.name, place.admin1, place.country].filter(Boolean).join(', '),

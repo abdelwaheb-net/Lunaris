@@ -32,11 +32,13 @@ export class CrescentMapComponent {
   private readonly router=inject(Router);
   private readonly popupAt=signal<Pair|null>(null);
   readonly reports=signal(false);
+  readonly autoStudio=signal(true);
   readonly filter=signal<Rating|null>(null);
   readonly palette=palette;
   readonly ratings=ratings;
   readonly references=references;
-  readonly center:Pair=[15,0];
+  readonly center:Pair=history.state?.['studio']
+    ? [this.h.site().latitude,this.h.site().longitude] : [15,0];
   readonly selectedCode=computed(()=>{
     const p=this.h.site();
     return this.atlas.codeAt(p.latitude,p.longitude);
@@ -126,7 +128,12 @@ export class CrescentMapComponent {
     const same=lat===current.latitude&&lon===current.longitude;
     this.picked=!same;
     const ok=same||this.atlas.point(lat,lon);
-    this.error.set(!ok);this.opened.set(true);this.popupAt.set(ok?[lat,lon]:null);
+    this.error.set(!ok);this.opened.set(true);
+    if(ok&&this.autoStudio()){
+      void this.router.navigate(['/hilal/studio'],{fragment:'ground'});
+      return;
+    }
+    this.popupAt.set(ok?[lat,lon]:null);
   }
   world(){
     this.popupAt.set(null);
