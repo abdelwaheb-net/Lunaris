@@ -1,3 +1,4 @@
+import { HilalCameraService } from '../camera/hilal-camera.service';
 import { HorizonSummaryComponent } from '../horizon/horizon-summary.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -25,6 +26,7 @@ type Panel='science'|'site'|'optics'|'air';
 })
 export class HilalStudioComponent extends HilalSimulation {
   readonly v=inject(HilalVision);
+  readonly camera=inject(HilalCameraService);
   readonly atlas=inject(AtlasService);
   readonly t=this.ui.t;
   readonly views=[['space','Space view'],['ground','Ground view'],['vision','Hilal Vision']] as const;

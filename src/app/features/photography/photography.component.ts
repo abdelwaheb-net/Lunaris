@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, inject } from '@angular/core';
 import { PhotographyService } from './photography.service';
 import { ObservationPlanner } from '../../core/observation-planner.service';
@@ -5,10 +6,10 @@ import { ImageAnalysisComponent } from './image-analysis.component';
 import { FramingComponent } from './framing.component';
 
 @Component({
-  imports:[ImageAnalysisComponent,FramingComponent],
+  imports:[RouterLink,ImageAnalysisComponent,FramingComponent],
   template:`
     <main class="module stack">
-      <div><p class="kicker">{{ time.place().city }} · Préparer la séance</p><h1>Photographie du ciel</h1></div>
+      <div><p class="kicker">{{ time.place().city }} · Préparer la séance</p><h1>Photographie du ciel</h1><a class="btn" routerLink="/hilal/camera">Hilal Camera ↗</a></div>
       <div class="row">
         <button [attr.aria-pressed]="!photo.target()" (click)="photo.target.set(null)">Champ étoilé</button>
         @for (target of photo.conditions.targets();track target.id){

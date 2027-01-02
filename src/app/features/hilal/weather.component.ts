@@ -50,7 +50,8 @@ export class HilalWeatherComponent {
   private readonly sky = inject(SkyForecastService);
   readonly weather = new Remote<Sample<WeatherPoint> | null>();
   readonly air = new Remote<Sample<AirPoint> | null>();
-  readonly target = computed(() => this.h.forecast().best?.time ?? this.h.forecast().sunset);
+  readonly at = input<number|null>(null);
+  readonly target = computed(() => this.at() ?? this.h.forecast().best?.time ?? this.h.forecast().sunset);
   readonly loading = computed(() => this.weather.status()==='loading'||this.air.status()==='loading');
   readonly eligible = computed(() => {
     const target = this.target(), now = this.time.minute();

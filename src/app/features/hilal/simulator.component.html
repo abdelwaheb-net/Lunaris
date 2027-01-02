@@ -3,8 +3,9 @@
   @let f=frame();
   @let p=h.site();
   <header class="row between">
-    <div><p class="kicker">Lunaris 14.0 · {{p.city}}</p><h1>{{l('Hilal simulator')}}</h1></div>
+    <div><p class="kicker">Lunaris 15.0 · {{p.city}}</p><h1>{{l('Hilal simulator')}}</h1></div>
     <nav class="row">
+      <a class="btn primary" routerLink="/hilal/camera" (click)="camera.fromStudio({rotation:rotation(),brightness:brightness(),air:air()})">{{l('Transfer to camera')}} ↗</a>
       <a routerLink="/hilal">{{l('Hilal forecast')}}</a>
       <a class="btn primary" routerLink="/hilal/studio" [fragment]="mode()===0?'ground':'vision'">Hilal Studio</a>
       <a class="btn" routerLink="/hilal/horizon" fragment="terrain">{{l('Local horizon')}} 3D</a>

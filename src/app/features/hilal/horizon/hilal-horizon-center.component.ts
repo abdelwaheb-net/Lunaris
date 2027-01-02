@@ -17,10 +17,11 @@ import { ArtificialObstaclesComponent } from './artificial-obstacles.component';
   template:`
     <main class="module stack">
       <header class="hero stack">
-        <p class="kicker" dir="ltr">Lunaris 14.0 · Hilal Horizon</p>
+        <p class="kicker" dir="ltr">Lunaris 15.0 · Hilal Horizon</p>
         <h1>{{l('Hilal Horizon Center')}}</h1>
         <nav class="row">
           <a routerLink="/hilal">{{l('Hilal forecast')}}</a>
+          <a routerLink="/hilal/camera">Hilal Camera ↗</a>
           <a routerLink="/hilal/studio" fragment="ground">Hilal Studio</a>
           <a routerLink="/hilal/carte">{{l('Hilal world map')}}</a>
           <a routerLink="/hilal/simulateur">{{l('Hilal simulator')}}</a>

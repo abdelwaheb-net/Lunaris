@@ -27,6 +27,7 @@ const screens:Record<typeof navigation[number]['path'],NonNullable<Route['loadCo
   'modeles': () => import('./features/cosmic/catalog.component').then(m => m.CatalogComponent),
   '': () => import('./features/dashboard/home.component').then(m => m.HomeComponent),
   'commande': () => import('./features/command/command.component').then(m => m.CommandComponent),
+  'hilal/camera': () => import('./features/hilal/camera/hilal-camera-studio.component').then(m=>m.HilalCameraStudioComponent),
   'hilal/horizon': () => import('./features/hilal/horizon/hilal-horizon-center.component').then(m=>m.HilalHorizonCenterComponent),
   'hilal/intelligence': () => import('./features/hilal/intelligence/hilal-intelligence-center.component').then(m=>m.HilalIntelligenceCenterComponent),
   'hilal': loadHilal,

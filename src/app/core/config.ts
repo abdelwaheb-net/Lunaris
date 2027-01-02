@@ -1,5 +1,5 @@
 export const config = {
-  title: 'Lunaris 14.0 · Hilal Horizon',
+  title: 'Lunaris 15.0 · Hilal Camera',
   airQuality: 'https://air-quality-api.open-meteo.com/v1/air-quality',
   computing: null as {label:string;models:string[]}|null,
   federation: false,

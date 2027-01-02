@@ -33,7 +33,7 @@ export function cloudTexture(){
   return result;
 }
 
-export function paintSky(ctx:CanvasRenderingContext2D,p:Projection,frame:LunarFrame,air:Air,clouds:HTMLCanvasElement){
+export function paintSky(ctx:CanvasRenderingContext2D,p:Projection,frame:LunarFrame,air:Air,clouds:HTMLCanvasElement,seaLevel=true){
   const {w,h,f,horizon,sun}=p;
   const solar=frame.solarAltitude;
   const day=clamp((solar+12)/20);
@@ -78,7 +78,7 @@ export function paintSky(ctx:CanvasRenderingContext2D,p:Projection,frame:LunarFr
   }
   ctx.restore();
   // A level, synthetic sea horizon avoids implying that local terrain is known.
-  if(horizon<h){
+  if(seaLevel&&horizon<h){
     const y=Math.max(0,horizon);
     const sea=ctx.createLinearGradient(0,y,0,h);
     sea.addColorStop(0,rgba(blend([8,17,36],edge,.24)));

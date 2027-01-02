@@ -1,0 +1,113 @@
+<main class="module studio">
+  @let a=cam.shot();@let s=c.setup();@let e=h.forecast();@let p=h.site();
+  <header class="row spread">
+    <div><p class="kicker" dir="ltr">Lunaris 15.0 · Hilal Camera</p><h1>{{l('Hilal Camera Studio')}}</h1></div>
+    <nav class="row">
+      <a routerLink="/hilal/studio" fragment="ground">Hilal Studio</a>
+      <a routerLink="/hilal/horizon">{{l('Hilal Horizon Center')}}</a>
+      <a routerLink="/hilal/intelligence">{{l('Hilal Intelligence Center')}}</a>
+      <a routerLink="/hilal/simulateur">{{l('Hilal simulator')}}</a>
+      <a routerLink="/hilal/assistant">{{l('Observation assistant')}}</a>
+      <a routerLink="/hilal/carte">{{l('Hilal world map')}}</a>
+    </nav>
+  </header>
+  <div class="bar row">
+    <button (click)="tab.set(1);work.scrollIntoView({block:'nearest'})">⌖ <bdi>{{p.city}}</bdi> · {{p.timezone}}</button>
+    <label>{{l('Local date')}}<input type="date" #dayInput min="1900-01-01" max="2100-12-31" [value]="date()" (change)="change(dayInput.value,clock())"></label>
+    <label>{{l('Local time')}}<input type="time" #timeInput [value]="clock()" (change)="change(date(),timeInput.value)"></label>
+    <div class="row">
+      <button (click)="step(-1)">−1 min</button>
+      <button class="accent" (click)="play()">{{l(playing()?'Pause':'Play')}} ×60</button>
+      <button (click)="step(1)">+1 min</button>
+    </div>
+    <div class="row">
+      <button [disabled]="e.sunset==null" (click)="seek(e.sunset)">{{ui.sunset}} {{time.format(e.sunset)}}</button>
+      <button [disabled]="!e.best" (click)="seek(e.best?.time??null)">{{l('Suggested time')}} {{time.format(e.best?.time)}}</button>
+    </div>
+    <input type="range" dir="ltr" step="1000" #cursor [attr.aria-label]="l('Local time')" [min]="start()" [max]="end()-1" [value]="instant()" (input)="seek(cursor.valueAsNumber)">
+  </div>
+  @if(failed()){<small role="alert">{{l('Invalid or ambiguous local time.')}}</small>}
+  @if(c.invalid()){<p role="alert">{{l('Invalid data')}}</p>}
+  @if(c.temporary()){<p role="alert">{{l('Temporary settings.')}}</p>}
+  <div class="desk">
+    <aside class="gear card">
+      <nav class="row switch">@for(name of panels;track name){
+        <button [attr.aria-pressed]="panel()===$index" (click)="panel.set($index)">{{l(name)}}</button>
+      }</nav>
+      @switch(panel()){
+        @case(0){<app-camera-configuration/>}
+        @case(1){<app-lens-simulator/>}
+        @case(2){<app-exposure-simulator/>}
+      }
+      <div class="row spread rule">
+        <button (click)="cam.reset()">{{l('Reset')}}</button>
+        <button (click)="tab.set(2);work.scrollIntoView({block:'nearest'})">☆ {{l('Favorites')}}</button>
+      </div>
+    </aside>
+    <section class="preview card">
+      <div class="row spread">
+        <label>{{l('Observation mode')}}<select #mode (change)="cam.look(+mode.value)">
+          @for(name of looks;track name){<option [value]="$index" [selected]="s.look===$index">{{l(name)}}</option>}
+        </select></label>
+        <div class="readout" dir="ltr">
+          <b>{{ui.number(cam.optics().focal,2,' mm')}} · ƒ/{{ui.number(cam.optics().aperture,2)}}</b>
+          <small>ISO {{s.exposure.iso}} · {{ui.number(s.exposure.seconds,7,' s')}} · {{s.exposure.ev}} EV</small>
+        </div>
+      </div>
+      @if(a){
+        <app-hilal-framing-view [shot]="a"/>
+        @if(a.visual){<small>{{l('Illustration')}} · {{l('Field of view')}} {{ui.angle(a.field,2)}} · {{l('Sensor analysis')}} → {{l('Camera')}}</small>}
+        <div class="fields">
+          <label>{{l('Azimuth')}} · {{ui.angle(a.framing.az,3)}}
+            <input type="range" dir="ltr" #az min="0" max="359.99" step=".01" [value]="a.framing.az" (input)="cam.db.aim(az.valueAsNumber)">
+          </label>
+          <label>{{l('Altitude')}} · {{ui.angle(a.framing.alt,3)}}
+            <input type="range" dir="ltr" #alt min="-89.99" max="89.99" step=".01" [value]="a.framing.alt" (input)="cam.pitch.set(alt.valueAsNumber)">
+          </label>
+          <label>{{l('Rotation')}} · {{ui.angle(s.roll)}}
+            <input type="range" dir="ltr" #roll min="-180" max="180" step=".1" [value]="s.roll" (input)="c.patch({roll:roll.valueAsNumber})">
+          </label>
+        </div>
+      }@else{<p>{{ui.missing}}</p>}
+    </section>
+    <aside class="telemetry card">
+      <h2>{{l('Astronomical forecast')}}</h2>
+      <b>{{time.format(instant(),'clock')}} @if(a){ · {{ui.compass(a.f.azimuth)}} }</b>
+      @if(a){
+        <div class="band">
+          <b>☾ {{l('Moon')}}</b><bdi>Az {{ui.angle(a.f.azimuth,3)}} · h {{ui.angle(a.f.altitude,3)}}</bdi>
+          @if(cam.db.now();as now){
+            <small>Δh {{ui.angle(now.moon.clearance,2)}} · {{l(now.moon.status)}}</small>
+          }
+          <button (click)="cam.follow()">{{l('Moon position')}} ◎</button>
+        </div>
+        <div class="band solar">
+          <b>☀ {{l('Sun')}}</b><bdi>Az {{ui.angle(a.f.solarAzimuth,3)}} · h {{ui.angle(a.f.solarAltitude,3)}}</bdi>
+          @if(a.visualFrame.sun?.inside&&a.f.solarAltitude+a.f.solarDiameter/120>=0){<strong>{{l('Sun caution')}}</strong>}
+        </div>
+        <div class="measurements">
+          @for(row of metrics().slice(0,7);track $index){
+            <div class="row spread"><small>{{l(row[0])}}</small><bdi>{{row[1]}}</bdi></div>
+          }
+          <div class="row spread"><small>{{l('Tilt')}}</small><bdi>{{ui.angle(a.f.tilt,2)}}</bdi></div>
+          <div class="row spread"><small>{{l('Position angle')}}</small><bdi>{{ui.angle(a.f.positionAngle,2)}}</bdi></div>
+        </div>
+      }
+      <label class="row"><input type="checkbox" [checked]="cam.vision.earthshine()" (change)="cam.vision.earthshine.set(!cam.vision.earthshine())">{{l('Earthshine')}}</label>
+      <small class="warn">{{l('Sun caution')}} <a href="https://science.nasa.gov/eclipses/safety/" target="_blank" rel="noopener">NASA ↗</a></small>
+      <small>{{l('No camera prediction')}}</small>
+    </aside>
+  </div>
+  <section class="work card" #work>
+    <nav class="row switch">@for(name of tabs;track name){
+      <button (click)="tab.set($index)" [attr.aria-pressed]="tab()===$index">{{l(name)}}</button>
+    }</nav>
+    @switch(tab()){
+      @case(0){<app-sensor-analysis/>}
+      @case(1){<app-photography-planner/>}
+      @case(2){<app-camera-comparison/>}
+      @case(3){<app-atmospheric-photography/>}
+      @case(4){<app-astrophotography-guide/>}
+    }
+  </section>
+</main>

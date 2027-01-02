@@ -4,10 +4,11 @@
   @let e=h.forecast();
   <header class="row between">
     <div>
-      <p class="kicker" dir="ltr">Lunaris 14.0 · Hilal Horizon</p>
+      <p class="kicker" dir="ltr">Lunaris 15.0 · Hilal Camera</p>
       <h1>Hilal Studio</h1>
     </div>
     <nav class="row">
+      <a class="btn primary" (click)="camera.fromStudio()" routerLink="/hilal/camera">{{l('Transfer to camera')}} ↗</a>
       <a routerLink="/hilal/simulateur">{{l('Hilal simulator')}}</a>
       <a class="btn" routerLink="/hilal/horizon" fragment="terrain">{{l('Local horizon')}} 3D</a>
       <a class="btn" routerLink="/hilal/intelligence">{{l('Hilal Intelligence Center')}}</a>

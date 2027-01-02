@@ -1,3 +1,4 @@
+import { HilalCameraService } from './camera/hilal-camera.service';
 import { HorizonSummaryComponent } from './horizon/horizon-summary.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { regions } from './regions';
 })
 export class SimulatorComponent extends HilalSimulation {
   private readonly vision=inject(HilalVision);
+  readonly camera=inject(HilalCameraService);
   readonly mode=this.vision.mode;
   readonly modes=modes;
   readonly air=signal(0);

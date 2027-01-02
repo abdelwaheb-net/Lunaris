@@ -49,7 +49,7 @@ export class HilalVision {
 // Rectilinear camera, increasing azimuth to the right. Altitude is apparent
 // above the local astronomical horizon. Field refers to the frame or eyepiece,
 // not the browser viewport. Project the Sun and Moon in this same basis.
-export function projection(frame:LunarFrame,w:number,h:number,field:number,mode:number,bearing:number|null){
+export function projection(frame:LunarFrame,w:number,h:number,field:number,mode:number,bearing:number|null,pitch?:number){
   const round=mode===1||mode===2,photo=mode===3;
   const width=round?Math.min(w,h)*.9:photo?Math.min(w,h*1.5)*.9:w;
   const height=round?width:photo?width/1.5:h;
@@ -58,7 +58,7 @@ export function projection(frame:LunarFrame,w:number,h:number,field:number,mode:
   const horizonFocus=Math.atan(.31*h/f)/rad;
   const aim=frame.altitude>27?frame.altitude:
     Math.max(frame.altitude-horizonFocus,Math.min(20,Math.max(horizonFocus,frame.altitude*.62)));
-  const elevation=(mode===0?aim:Math.max(0,frame.altitude))*rad;
+  const elevation=(pitch??(mode===0?aim:Math.max(0,frame.altitude)))*rad;
   const s=Math.sin(elevation),c=Math.cos(elevation);
   const horizon=h/2+f*Math.tan(elevation);
   function point(azimuth:number,altitude:number,diameter:number){

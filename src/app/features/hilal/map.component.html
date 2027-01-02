@@ -43,6 +43,7 @@
       }
       <div class="row">
         <button (click)="toggleRelief()" [attr.aria-pressed]="relief()">⛰ {{l('Terrain')}}</button>
+        <a routerLink="/hilal/camera">Hilal Camera ↗</a>
         <a routerLink="/hilal/horizon">{{l('Hilal Horizon Center')}} ↗</a>
         <a routerLink="/hilal/horizon" fragment="terrain">3D ↗</a>
         <a routerLink="/hilal/horizon" fragment="cities">{{l('City comparison')}} · Δh ↗</a>
