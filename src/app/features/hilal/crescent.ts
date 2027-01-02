@@ -60,6 +60,7 @@ export function geometrySample(time: number, site: Observer) {
     Math.cos(apparentMoon.altitude * rad) * Math.cos(apparentSun.altitude * rad) * Math.cos(daz * rad);
   const result = {
     time, altitude:apparentMoon.altitude, azimuth:apparentMoon.azimuth, daz, elongation: Math.acos(Math.max(-1, Math.min(1, cosine))) / rad,
+    airlessElongation:arcl, airlessAltitude:hm.altitude, sunAltitude:apparentSun.altitude, sunAzimuth:apparentSun.azimuth,
     apparentArc: apparentMoon.altitude - apparentSun.altitude,
     geoArc: moon.altitude - sun.altitude, geoElongation,
     airlessArc: hm.altitude - hs.altitude,

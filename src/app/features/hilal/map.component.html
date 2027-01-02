@@ -1,10 +1,12 @@
 <section class="stack">
   @let p=h.site();
   @let e=h.forecast();
+  @if(!intelligence()){
   <div class="panel" id="places">
     <app-hilal-site/>
     <small>{{l('Site privacy')}}</small>
   </div>
+  }
   <div class="map-layout" [class.wide]="!opened()">
     <div class="panel cartography" id="zones">
       <div class="row between">
@@ -13,6 +15,21 @@
           @for(size of [12,6,3];track size){<option [value]="size">{{size}}° × {{size}}°</option>}
         </select></label>
       </div>
+      <div class="row">
+        <label>{{l('Differences only')}}<select #pair (change)="changeComparison(pair.value)">
+          <option value="" [selected]="!compare()">{{l('All')}}</option>
+          @for(model of h.models;track model){
+            @if(model!==h.model()){<option [value]="model" [selected]="model===compare()">{{h.model()}} / {{model}}</option>}
+          }
+        </select></label>
+        <label class="row"><input type="checkbox" [checked]="showCities()" (change)="showCities.set(!showCities())">{{l('City comparison')}} ({{cities.entries().length}})</label>
+        @if(!intelligence()){<a routerLink="/hilal/intelligence" fragment="cities">{{l('City comparison')}} ↗</a>}
+      </div>
+      <small>{{l('Astronomical forecast')}} · {{l('Grid note')}}</small>
+      @if(compare();as second){
+        <p class="warm">{{l('Differences only')}} · {{h.model()}} / {{second}} · {{l('Visibility zones')}} = {{h.model()}}</p>
+        <small>{{second==='Istanbul'||h.model()==='Istanbul'?l('Local threshold'):l('Observation mode')}} · {{l('Insufficient data')}} → —</small>
+      }
       <div class="legend">
         @for(rating of ratings;track rating){
           <button [attr.aria-pressed]="filter()===rating" (click)="filter.set(filter()===rating?null:rating)">
@@ -42,7 +59,7 @@
       @if(zones.grid();as grid){
         <small>{{l('Calculated')}} · {{h.time.format(grid.calculated,'stamp')}} · {{p.timezone}} · {{grid.step}}° × {{grid.step}}°</small>
       }
-      <p>{{l('Grid note')}}</p>
+      <small>{{l('A prediction does not confirm a sighting. Only the relevant authorities officially announce the start of a month.')}}</small>
       <small>{{l('Grid limits')}} · <a [href]="references[h.model()]" target="_blank" rel="noopener">{{h.model()}} ↗</a></small>
     </div>
     @if(opened()){
@@ -56,16 +73,17 @@
           <h3>{{ui.date(e.date)}} · {{h.model()}}</h3>
           <div class="row"><i [style.background]="palette[ratings.indexOf(h.result().rating)]"></i><b>{{h.rating(h.result().rating)}}</b></div>
           <p>{{h.reason()||h.explanation(h.model())}}</p>
-          <a class="btn" routerLink="/hilal/studio" fragment="ground">Hilal Studio</a>
+          <a class="btn" routerLink="/hilal/studio" [fragment]="studioView()">Hilal Studio</a>
           <a class="btn primary" routerLink="/hilal/simulateur" (click)="h.prepareSimulation()">{{l('Simulate here')}}</a>
           <h3>{{ui.sunset}}</h3>
           @for(row of metrics();track $index){<div class="rule row between"><small>{{row[0]}}</small><bdi>{{row[1]}}</bdi></div>}
           @if(e.best){<div class="rule row between"><small>{{l('Suggested time')}}</small>{{h.time.format(e.best.time,'stamp')}}</div>}
           @for(m of h.models;track m){
             <button class="row between choice" [attr.aria-pressed]="m===h.model()" (click)="h.select(m)">
-              <bdi>{{m}}</bdi><span>{{h.rating(e.results[m].rating)}} {{e.results[m].code}}</span>
+              <bdi>{{m}}</bdi><span>{{cities.engine.comparison.result(e,m)}}</span>
             </button>
           }
+          <button [disabled]="cities.pinned()||cities.entries().length>=24" (click)="cities.add(p)">{{l('Pin site')}}</button>
           <a routerLink="/hilal/modeles">{{l('Compare models')}} ↗</a>
           <small>{{l('Uncertainty')}}</small>
         </section>

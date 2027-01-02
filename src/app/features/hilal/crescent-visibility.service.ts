@@ -3,7 +3,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import { AstronomicalTimeService } from '../../core/astronomical-time.service';
 import { dayMs } from '../../core/config';
 import { LunarisText } from '../../core/lunaris-text';
-import { evening, eveningsAfter, newMoon, opportunity } from './crescent';
+import { Evening, evening, eveningsAfter, newMoon, opportunity } from './crescent';
 import { Model, models, Rating, viewingMethod, zone } from './visibility-models';
 
 @Injectable({providedIn:'root'})
@@ -51,7 +51,9 @@ export class CrescentVisibilityService {
   readonly result = computed(() => this.forecast().results[this.model()]);
   readonly divergent = computed(() => {
     const results = this.forecast().results;
-    return new Set(models.map(m => viewingMethod(results[m].rating)).filter(method => method !== null)).size > 1;
+    const methods=models.filter(m=>m!=='Istanbul').map(m=>viewingMethod(results[m].rating)).filter(v=>v!==null);
+    const threshold=viewingMethod(results.Istanbul.rating);
+    return new Set(methods).size>1||threshold!==null&&methods.some(m=>(m==='below')!==(threshold==='below'));
   });
   setDate(date: string) {
     if (!/^\d{4}-\d\d-\d\d$/.test(date) || date < '1900-01-01' || date > '2100-12-31') return;
@@ -77,9 +79,10 @@ export class CrescentVisibilityService {
       case 'unknown': return t('Données insuffisantes','Insufficient data','المعطيات غير كافية');
     }
   }
-  readonly reason = computed(() => {
+  readonly reason = computed(() => this.reasonFor(this.forecast(),this.model()));
+  reasonFor(e:Evening,model:Model) {
     const t = this.ui.t;
-    switch (this.forecast().reason) {
+    switch (e.reason) {
       case 'outside': return t('Hors des 72 premières heures après la nouvelle lune. Choisissez le prochain Hilal.',
         'Outside the first 72 hours after new moon. Choose the next Hilal.','خارج أول ٧٢ ساعة بعد الاقتران. اختر الهلال القادم.');
       case 'before': return t('Le Soleil se couche avant la prochaine conjonction.','Sunset precedes the next conjunction.','تغرب الشمس قبل الاقتران القادم.');
@@ -87,14 +90,14 @@ export class CrescentVisibilityService {
       case 'noMoon': return t('Aucune fenêtre complète entre les couchers.','No complete observing window between settings.','لا توجد فترة رصد مكتملة بين الغروبين.');
       case 'set': return t('La Lune est déjà couchée.','The Moon has already set.','غرب القمر قبل الشمس.');
       case 'missing': return this.ui.missing;
-      default: return this.result().rating === 'unknown' ? t('Hors du domaine du modèle.','Outside the model domain.','خارج نطاق النموذج.') : '';
+      default: return e.results[model].rating === 'unknown' ? t('Hors du domaine du modèle.','Outside the model domain.','خارج نطاق النموذج.') : '';
     }
-  });
-  explanation(model: Model) {
-    const result = this.forecast().results[model];
+  }
+  explanation(model: Model,e=this.forecast()) {
+    const result = e.results[model];
     const t = this.ui.t;
-    if (!this.forecast().best && (!this.forecast().dusk || this.forecast().reason !== 'noMoon')) return this.reason();
-    if (result.rating === 'unknown') return this.ui.missing;
+    if (!e.best && (!e.dusk || e.reason !== 'noMoon')) return this.reasonFor(e,model);
+    if (result.rating === 'unknown') return model==='SAAO'&&e.dusk&&e.dusk.daz>21?this.ui.label('Outside the model domain.'):this.reasonFor(e,model)||this.ui.missing;
     if (model === 'Istanbul') return result.rating === 'possible' ?
       t('Les deux seuils locaux sont atteints.','Both local thresholds met.','تحقق الشرطان محليًا.') :
       t('Au moins un seuil manque.','At least one threshold missed.','لم يتحقق أحد الشرطين على الأقل.');

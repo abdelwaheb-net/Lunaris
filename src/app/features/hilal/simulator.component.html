@@ -3,10 +3,11 @@
   @let f=frame();
   @let p=h.site();
   <header class="row between">
-    <div><p class="kicker">Lunaris 12.0 · {{p.city}}</p><h1>{{l('Hilal simulator')}}</h1></div>
+    <div><p class="kicker">Lunaris 13.0 · {{p.city}}</p><h1>{{l('Hilal simulator')}}</h1></div>
     <nav class="row">
       <a routerLink="/hilal">{{l('Hilal forecast')}}</a>
       <a class="btn primary" routerLink="/hilal/studio" [fragment]="mode()===0?'ground':'vision'">Hilal Studio</a>
+      <a class="btn" routerLink="/hilal/intelligence">{{l('Hilal Intelligence Center')}}</a>
       <a class="btn" routerLink="/hilal/carte">{{l('Hilal world map')}}</a>
       <a routerLink="/hilal/assistant">{{l('Observation assistant')}}</a>
       <a routerLink="/hilal/calendrier">{{l('Islamic months')}}</a>

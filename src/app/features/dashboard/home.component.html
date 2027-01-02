@@ -64,7 +64,8 @@
         <p>{{t('Aucun créneau calculable pour les trois prochaines lunaisons.','No window found for the next three lunations.','لا توجد فرصة محسوبة للدورات الثلاث القادمة.')}}</p>
       }
       <div class="row">
-        <a class="btn primary" routerLink="/hilal/prochaine">{{t('Préparer ma soirée','Plan my evening','تخطيط الرصد')}}</a>
+        <a class="btn primary" routerLink="/hilal/intelligence">{{ui.label('Hilal Intelligence Center')}} ↗</a>
+        <a class="btn" routerLink="/hilal/prochaine">{{t('Préparer ma soirée','Plan my evening','تخطيط الرصد')}}</a>
         <a routerLink="/hilal" (click)="h.setDate(time.date())">{{t('Ce soir','Tonight','هذه الليلة')}} ↗</a>
       </div>
       @if(next){<small>{{t('Calcul','Calculated','الحساب')}} · {{time.format(next.calculated,'stamp')}} · {{t('Hors météo','Weather excluded','دون الطقس')}}</small>}

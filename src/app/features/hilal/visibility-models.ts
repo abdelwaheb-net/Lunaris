@@ -10,6 +10,10 @@ export interface Geometry {
   azimuth: number;
   daz: number;
   elongation: number;
+  airlessElongation: number;
+  airlessAltitude: number;
+  sunAltitude: number;
+  sunAzimuth: number;
   apparentArc: number;
   geoArc: number;
   geoElongation: number;
@@ -49,20 +53,23 @@ export function viewingMethod(r: Rating) {
 export function unavailable(rating: 'unknown' | 'impossible' = 'unknown'): Results {
   return { Yallop: {rating}, Odeh: {rating}, SAAO: {rating}, Istanbul: {rating} };
 }
+export const yallopBounds = [.216, -.014, -.160, -.232, -.293] as const;
+export const odehBounds = [5.65, 2, -.96] as const;
+export const istanbulMinimum = { elongation:8, altitude:5 } as const;
 const polynomial = (w: number) => w * (-6.3226 + w * (.7319 - .1018 * w));
 
 function yallop(g: Geometry): Verdict {
   const score = (g.geoArc - (11.8371 + polynomial(g.yallopWidth))) / 10;
-  const i = [.216, -.014, -.160, -.232, -.293].findIndex(bound => score > bound);
+  const i = yallopBounds.findIndex(bound => score > bound);
   const ratings: Rating[] = ['excellent', 'good', 'possible', 'hard', 'poor', 'impossible'];
   const index = i < 0 ? 5 : i;
   return { score, code: 'ABCDEF'[index], rating: ratings[index] };
 }
 function odeh(g: Geometry): Verdict {
   const score = g.airlessArc - (7.1651 + polynomial(g.width));
-  if (score >= 5.65) return { score, code: 'A', rating: 'good' };
-  if (score >= 2) return { score, code: 'B', rating: 'possible' };
-  if (score >= -.96) return { score, code: 'C', rating: 'hard' };
+  if (score >= odehBounds[0]) return { score, code: 'A', rating: 'good' };
+  if (score >= odehBounds[1]) return { score, code: 'B', rating: 'possible' };
+  if (score >= odehBounds[2]) return { score, code: 'C', rating: 'hard' };
   return { score, code: 'D', rating: 'impossible' };
 }
 
@@ -86,6 +93,6 @@ export function classify(sunset: Geometry, best: Geometry | null): Results {
     Odeh: best ? odeh(best) : {rating:'unknown'},
     SAAO: saao(sunset),
     // Local 1978 threshold convention, not the global calendar rule.
-    Istanbul: { rating: sunset.geoElongation >= 8 && sunset.altitude >= 5 ? 'possible' : 'impossible' }
+    Istanbul: { rating: sunset.geoElongation >= istanbulMinimum.elongation && sunset.altitude >= istanbulMinimum.altitude ? 'possible' : 'impossible' }
   };
 }

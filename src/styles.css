@@ -90,3 +90,11 @@ html[dir=rtl] .module .row{text-align:start}
 html[dir=rtl] .module .kicker{letter-spacing:normal}
 html[dir=rtl] .module input[type=range]{direction:ltr}
 app-earth-map .leaflet-container .leaflet-interactive{outline-offset:0}
+@media print{
+  html:has(app-scientific-report-generator),body:has(app-scientific-report-generator),
+  body:has(app-scientific-report-generator) *{color:#101827!important;background:white!important;box-shadow:none!important;text-shadow:none!important}
+  body:has(app-scientific-report-generator){overflow:visible!important;height:auto!important}
+  .shell:has(app-scientific-report-generator){margin:0!important;min-height:0!important;display:block!important}
+  .shell:has(app-scientific-report-generator)>:is(aside,header,footer,button){display:none!important}
+  .shell:has(app-scientific-report-generator) .content{padding:0!important;overflow:visible!important}
+}

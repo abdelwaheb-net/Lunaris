@@ -1,16 +1,17 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { EarthMapComponent, MapPoint, Pair } from '../../shared/earth-map.component';
 import { JournalService } from '../community/journal.service';
 import { CrescentObservationService } from './crescent-observation.service';
 import { CrescentVisibilityService } from './crescent-visibility.service';
-import { Rating, references } from './visibility-models';
+import { Model, Rating, references } from './visibility-models';
 import { palette, raster, ratings, VisibilityGridService } from './visibility-grid.service';
 import { AtlasService } from './atlas.service';
 import { SiteControlsComponent } from './site-controls.component';
 import { HilalWeatherComponent } from './weather.component';
-import { evening } from './crescent';
+import { GlobalCityComparisonService } from './intelligence/global-city-comparison.service';
+import { HilalVision } from './studio/hilal-vision';
 import { regions } from './regions';
 
 @Component({
@@ -32,7 +33,14 @@ export class CrescentMapComponent {
   private readonly router=inject(Router);
   private readonly popupAt=signal<Pair|null>(null);
   readonly reports=signal(false);
-  readonly autoStudio=signal(true);
+  readonly intelligence=input(false);
+  readonly cities=inject(GlobalCityComparisonService);
+  private readonly vision=inject(HilalVision);
+  readonly studioView=computed(()=>this.vision.mode()?'vision':'ground');
+  readonly autoStudio=linkedSignal(()=>!this.intelligence());
+  readonly showCities=linkedSignal(()=>this.intelligence());
+  readonly compare=linkedSignal<Model|null>(()=>{this.h.model();return null;});
+  changeComparison(id:string){this.compare.set(this.h.models.find(m=>m===id&&m!==this.h.model())??null);}
   readonly filter=signal<Rating|null>(null);
   readonly palette=palette;
   readonly ratings=ratings;
@@ -48,6 +56,13 @@ export class CrescentMapComponent {
   readonly points=computed<MapPoint[]>(()=>{
     const p=this.h.site();
     const list:MapPoint[]=[{coordinates:[p.latitude,p.longitude],name:p.city,color:'#152245',radius:8}];
+    if(this.showCities())for(const row of this.cities.entries()){
+      const city=row.site,model=this.h.model(),rating=row.evening.results[model].rating;
+      const comparison=this.compare();
+      const description=(m:Model)=>m+' · '+this.cities.engine.comparison.result(row.evening,m);
+      list.push({coordinates:[city.latitude,city.longitude],name:city.city+' · '+description(model)+(comparison?' / '+description(comparison):''),
+        color:palette[ratings.indexOf(rating)],radius:6});
+    }
     if(this.reports())for(const row of this.sightings()){
       list.push({coordinates:row.hilal.coordinates!,name:[row.city,this.obs.outcome(row.hilal.seen),this.obs.status(row.hilal.status)].join(' · '),
         color:row.hilal.seen?'#0c5eef':'#412311',radius:6});
@@ -56,7 +71,7 @@ export class CrescentMapComponent {
   });
   readonly ranked=computed(()=>{
     const model=this.h.model();
-    return regions.map(site=>({site,rating:evening(this.h.date(),site).results[model].rating}))
+    return regions.map(site=>({site,rating:this.cities.engine.analyze(site,this.h.date()).evening.results[model].rating}))
       .sort((a,b)=>ratings.indexOf(a.rating)-ratings.indexOf(b.rating));
   });
   readonly metrics=computed(()=>{
@@ -82,7 +97,11 @@ export class CrescentMapComponent {
       action.textContent=this.l('Simulate here');
       action.style.cssText='color:white;background:#234580;padding:6px 12px;border-radius:8px;cursor:pointer';
       action.onclick=()=>{this.h.prepareSimulation();void this.router.navigateByUrl('/hilal/simulateur');};
-      body.append(heading,summary,action);
+      const studio=document.createElement('button');
+      studio.textContent='Hilal Studio ↗';
+      studio.style.cssText=action.style.cssText+';margin-inline-start:4px';
+      studio.onclick=()=>{void this.router.navigate(['/hilal/studio'],{fragment:this.studioView()});};
+      body.append(heading,summary,action,studio);
       const popup=L.popup({maxWidth:250,offset:[0,-8]}).setLatLng(coords).setContent(body).openOn(map);
       const close=()=>this.popupAt.set(null);
       popup.on('remove',close);
@@ -98,7 +117,7 @@ export class CrescentMapComponent {
       const map=this.map(),grid=this.zones.grid();
       if(!map||!grid)return;
       const mask=this.atlas.country()||this.atlas.continent()?this.atlas.selection():null;
-      const url=raster(grid,this.h.model(),this.filter(),mask);
+      const url=raster(grid,this.h.model(),this.filter(),mask,this.compare());
       const layer=L.imageOverlay(url,[[-85.05112878,-180],[85.05112878,180]],{
         opacity:.63,interactive:false,className:'hilal-grid',zIndex:0
       }).addTo(map);
@@ -127,10 +146,11 @@ export class CrescentMapComponent {
     const current=this.h.site();
     const same=lat===current.latitude&&lon===current.longitude;
     this.picked=!same;
-    const ok=same||this.atlas.point(lat,lon);
+    const match=this.showCities()?this.cities.selection().find(c=>c.latitude===lat&&c.longitude===lon):undefined;
+    const ok=same||(match?this.atlas.select(match):this.atlas.point(lat,lon));
     this.error.set(!ok);this.opened.set(true);
     if(ok&&this.autoStudio()){
-      void this.router.navigate(['/hilal/studio'],{fragment:'ground'});
+      void this.router.navigate(['/hilal/studio'],{fragment:this.studioView()});
       return;
     }
     this.popupAt.set(ok?[lat,lon]:null);

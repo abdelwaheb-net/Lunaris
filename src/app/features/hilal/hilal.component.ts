@@ -24,7 +24,7 @@ export class HilalComponent {
   readonly path=inject(ActivatedRoute).snapshot.routeConfig?.path ?? 'hilal';
   readonly page=this.path.split('/').at(-1);
   readonly title=(path:string)=>this.ui.labels()[path] ?? navigation.find(r=>r.path===path)?.title ?? path;
-  readonly tabs=['hilal','hilal/assistant','hilal/studio','hilal/simulateur','hilal/carte','hilal/calendrier','hilal/historique','hilal/modeles'];
+  readonly tabs=['hilal/intelligence','hilal','hilal/assistant','hilal/studio','hilal/simulateur','hilal/carte','hilal/calendrier','hilal/historique','hilal/modeles'];
   readonly available=computed(()=>opportunity(this.h.forecast(),this.h.model()));
   readonly details=computed(()=>{
     const e=this.h.forecast(),d=e.dusk,b=e.best,u=this.ui,t=this.t;

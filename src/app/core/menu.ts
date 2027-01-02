@@ -14,7 +14,7 @@ export function menuGroups(ui: LunarisText, filter: string) {
     { title:t('Accueil','Home','الرئيسية'), icon:'M3 11l9-8 9 8v10h-7v-7h-4v7H3z', links:[
       link(''), link('#sky',t('Soleil et Lune du jour','Sun & Moon today','الشمس والقمر اليوم')),
       link('#events',t('Prochains événements','Upcoming events','الأحداث القادمة')),
-      link('#hilal',ui.next)
+      link('#hilal',ui.next), link('hilal/intelligence')
     ]},
     { title:t('Croissant lunaire · Hilal','Lunar crescent · Hilal','الهلال'), icon:'M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14ZM17 3v6m-3-3h6',
       links:navigation.filter(r => r.path.startsWith('hilal')).map(r => link(r.path)) },

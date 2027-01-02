@@ -1,0 +1,67 @@
+<main class="module stack intelligence">
+  @let p=h.site();
+  @let card=forecast.card();
+  <header class="row between screen">
+    <div><p class="kicker" dir="ltr">Lunaris 13.0 · Hilal Intelligence Center</p>
+      <h1>{{l('Hilal Intelligence Center')}}</h1>
+      <p><bdi>{{p.city}} · {{p.country}}</bdi> · <bdi>{{p.timezone}}</bdi> · {{ui.date(h.date())}}</p>
+    </div>
+    <app-expertise-selector/>
+  </header>
+  <section class="panel stack screen">
+    <div class="row between">
+      <details><summary>{{ui.location}} · <bdi>{{p.city}}</bdi></summary>
+        <app-hilal-site [manual]="true"/>
+      </details>
+      <div class="row">
+        <button (click)="forecast.pin()" [attr.aria-pressed]="forecast.bookmarked()">{{forecast.bookmarked()?'★':'☆'}} {{l('Favorites')}} · {{l('City')}}</button>
+        <button [attr.aria-pressed]="history.saved(card)" (click)="history.toggle(card)"
+          [disabled]="!history.saved(card)&&history.favorites().length>=48">{{history.saved(card)?'★':'☆'}} {{l('Save on this device')}} · {{l('Hilal forecast')}}</button>
+      </div>
+    </div>
+    @if(forecast.favorites().length){
+      <div class="row">@for(place of forecast.favorites();track $index){
+        <button (click)="forecast.engine.atlas.select(place)" [title]="place.timezone">{{place.city}}</button>
+      }</div>
+    }
+    <div class="row controls">
+      <label>{{l('Local date')}}<input type="date" #date min="1900-01-01" max="2100-12-31" [value]="h.date()" (change)="h.setDate(date.value);date.value=h.date()"></label>
+      <div class="row">
+        <button [attr.aria-label]="l('Previous day')" (click)="h.shift(-1)">−1</button>
+        <button (click)="h.setDate(h.time.date())">{{l('Today')}}</button>
+        <button [attr.aria-label]="l('Next day')" (click)="h.shift(1)">+1</button>
+        <button (click)="h.followNext();h.setDate(h.date())">{{ui.next}}</button>
+      </div>
+      <label>{{ui.model}}<select #model (change)="h.select(model.value)">
+        @for(m of h.models;track m){<option [value]="m" [selected]="h.model()===m">{{m}}</option>}
+      </select></label>
+      <label>{{l('Observation mode')}}<select #mode (change)="forecast.mode.set(+mode.value)">
+        @for(m of forecast.modes;track m){<option [value]="$index" [selected]="forecast.mode()===$index">{{l($index===3?'Photography':m)}}</option>}
+      </select></label>
+    </div>
+    @if(history.temporary()){<small role="alert">{{l('Storage unavailable. New entries are temporary.')}}</small>}
+    @if(history.favorites().length>=48){<small>{{l('Favorites')}} · 48 / 48</small>}
+  </section>
+  <nav class="row tabs screen" [attr.aria-label]="l('Hilal Intelligence Center')">
+    @for(tab of tabs;track tab){<button [attr.aria-pressed]="page()===$index" (click)="page.set($index)">{{l(tab)}}</button>}
+  </nav>
+  @switch(page()){
+    @case(0){<app-personalized-hilal-forecast (cities)="page.set(2)" (compare)="page.set(1)"/>}
+    @case(1){<app-visibility-model-comparison/><app-hilal-comparison/>}
+    @case(2){<app-global-city-comparison (map)="page.set(3)" (open)="page.set(0)"/>}
+    @case(3){
+      <div class="row"><button (click)="page.set(2)">{{l('City comparison')}} ↗</button></div>
+      @defer (on immediate){<app-crescent-map [intelligence]="true"/>}
+      @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
+    }
+    @case(4){<app-hilal-analysis-history (open)="page.set(0)"/>}
+    @case(5){<app-scientific-report-generator/>}
+  }
+  <nav class="row screen" [attr.aria-label]="l('Explore')">
+    <a class="btn primary" routerLink="/hilal/studio" [fragment]="forecast.studio()">Hilal Studio ↗</a>
+    @for(path of ['hilal/simulateur','hilal','hilal/carte','hilal/calendrier','hilal/assistant','hilal/conditions','hilal/historique'];track path){
+      <a [routerLink]="'/'+path">{{ui.labels()[path]}} ↗</a>
+    }
+  </nav>
+  <small class="screen">{{l(disclaimer)}}</small>
+</main>

@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { CrescentVisibilityService } from './crescent-visibility.service';
 import type { Grid, Update } from './zones.worker';
-import { models, Model, Rating, ratings } from './visibility-models';
+import { models, Model, Rating, ratings, viewingMethod } from './visibility-models';
 import { Country, polygons } from './atlas.service';
 
 export { ratings };
@@ -45,7 +45,7 @@ export class VisibilityGridService {
 }
 
 // Rasterize in Web Mercator once per selection. Leaflet handles subsequent pan and zoom.
-export function raster(grid:Grid, model:Model, filter:Rating|null, mask:Country[]|null){
+export function raster(grid:Grid, model:Model, filter:Rating|null, mask:Country[]|null, second:Model|null=null){
   const canvas=document.createElement('canvas');
   const size=canvas.width=canvas.height=2048;
   const ctx=canvas.getContext('2d')!;
@@ -65,12 +65,18 @@ export function raster(grid:Grid, model:Model, filter:Rating|null, mask:Country[
     }
     ctx.clip('evenodd');
   }
-  const m=models.indexOf(model),n=360/grid.step;
+  const m=models.indexOf(model),other=second?models.indexOf(second):-1,n=360/grid.step;
+  const binary=model==='Istanbul'||second==='Istanbul';
   for(let y=0;y<168/grid.step;y++){
     const top=Math.round(Y(84-y*grid.step)),bottom=Math.round(Y(84-(y+1)*grid.step));
     for(let x=0;x<n;x++){
       const index=grid.values[(y*n+x)*models.length+m];
       if(filter&&ratings[index]!==filter)continue;
+      if(other!==-1){
+        const a=viewingMethod(ratings[index]),b=viewingMethod(ratings[grid.values[(y*n+x)*models.length+other]]);
+        // The Istanbul rule does not distinguish optical classes.
+        if(a===null||b===null||(binary?(a==='below')===(b==='below'):a===b))continue;
+      }
       const left=Math.round(x*size/n);
       ctx.fillStyle=palette[index];
       ctx.fillRect(left,top,Math.round((x+1)*size/n)-left,bottom-top);

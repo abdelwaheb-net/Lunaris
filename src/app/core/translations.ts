@@ -1,3 +1,4 @@
+import { intelligenceLabels } from './i18n/hilal-intelligence';
 import { languages, Locale } from './locales';
 import { notes } from './i18n/notes';
 import { studioEnglish, studioLabels } from './i18n/studio';
@@ -106,6 +107,7 @@ function months(locale:Locale){
 function resolve(locale:Locale,key:string):string{
   const lang=locale.slice(0,2);
   if(lang==='en')return studioEnglish[key]??english[key]??key;
+  if(intelligenceLabels[key])return intelligenceLabels[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(studioLabels[key])return studioLabels[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(notes[key])return notes[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(key.startsWith('Muharram|'))return months(locale).join('|');

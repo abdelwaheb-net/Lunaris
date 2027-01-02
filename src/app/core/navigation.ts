@@ -1,6 +1,7 @@
 export const navigation = [
   {path:'',title:'Dashboard',icon:'M3 11l9-8 9 8v10h-7v-7h-4v7H3z'},
   {path:'commande',title:'Universal Command Center',icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {path:'hilal/intelligence',title:'Hilal Intelligence Center',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 0 0 11 12ZM12 10l3-4 3 2 3-5M12 10h.1M21 3h.1'},
   {path:'hilal',title:'Hilal forecast',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},
   {path:'hilal/prochaine',title:'Next sighting opportunity',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},
   {path:'hilal/carte',title:'Hilal world map',icon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6'},

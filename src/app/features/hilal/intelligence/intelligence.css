@@ -1,0 +1,64 @@
+:host{display:block;min-width:0}
+.stack>*{min-width:0}
+.controls{align-items:end;gap:.7rem}
+.controls label{flex:1 1 10rem;min-width:0}
+.controls input,.controls select{width:100%}
+details[open]{flex-basis:100%}
+summary{cursor:pointer;color:#b7dcff}
+.hero{display:grid;grid-template-columns:1fr minmax(150px,25%);align-items:center;gap:1.35rem;isolation:isolate;position:relative;overflow:hidden;padding:clamp(18px,3vw,38px);border-radius:22px;border:1px solid #6581a74f;background:radial-gradient(ellipse at 84% 36%,#47426d 0,transparent 42%),linear-gradient(122deg,#101c3c,#081427 62%,#142546)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;background:radial-gradient(#efefff 0.7px,transparent 1px) 8px 1px / 79px 89px,radial-gradient(#becdeb .7px,transparent 1px) 33px 8px / 121px 125px}
+.hero h2{font-size:clamp(1.5rem,3.4vw,2.75rem);line-height:1.12;margin:.65rem 0}
+.hero figure{margin:auto;text-align:center;width:min(100%,210px)}
+app-phase-disc{display:block;margin:0 auto 12px;width:80%;filter:drop-shadow(0 0 21px #f4d6ae25)}
+.hero figcaption,.hero small{color:#c2d0e4;font-size:.8rem}
+.hero .row{margin-block:1rem}
+.moments,.metrics13,.pair{display:grid;gap:.7rem}
+.moments{grid-column:1/-1;grid-template-columns:repeat(3,1fr);border-top:1px solid #cadfff30;padding-top:1rem}
+.moments>div,.metrics13>div{display:grid;gap:.35rem;align-content:start;overflow-wrap:anywhere}
+.moments strong,.metrics13 strong{font-size:clamp(1rem,2vw,1.35rem);font-variant-numeric:tabular-nums}
+.moments>div:nth-child(2) strong{color:#ffe2a4}
+.metrics13{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}
+.metrics13>div,.factor{padding:1rem;border:1px solid #a9d1ff20;background:#14233b99;border-radius:16px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.factor{border-inline-start:3px solid #67e5ce}
+.factor.caution{border-inline-start-color:#ebb477}
+.tabs{gap:.45rem;padding-block:.2rem}
+button[aria-pressed=true]{border-color:#7bdded;color:#c6f8ff;background:#143653}
+[data-zone=favorable]{color:#83f2cf}
+[data-zone=uncertain]{color:#ffe2a4}
+[data-zone=unfavorable]{color:#ffb0bb}
+.table{overflow:auto;max-width:100%;border-radius:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:start;vertical-align:top;font-size:.86rem;padding:.85rem .65rem;border-bottom:1px solid #adc4ea22;white-space:normal}
+td small,th small,th a{display:block;margin-block-start:.4rem}
+th{color:#cadaef}
+td bdi{white-space:nowrap}
+thead,.chosen{background:#37639824}
+.cities th:first-child{position:sticky;inset-inline-start:0;background:#101d34;min-width:9rem;z-index:1}
+.cities td:nth-child(2){min-width:12rem}
+.formula{font-size:.85rem;overflow-wrap:anywhere}
+.chart{display:flex;gap:6px}
+.chart button{flex:1 1 0;min-width:0;padding:.6rem .2rem;display:grid;grid-template-rows:auto 110px auto;gap:.55rem;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.7rem,1vw,.84rem)}
+.scale{display:block;position:relative;width:100%;height:100%}
+.axis,.bar{position:absolute;display:block}
+.axis{inset-inline:0;height:1px;background:#91a6c3}
+.bar{inset-inline:23%;border-radius:5px;background:linear-gradient(#82eed8,#5285cd)}
+.paper{margin-top:1rem}
+:focus-visible{outline:2px solid #86e5fd;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.hero{animation:enter .32s ease-out}@keyframes enter{from{opacity:.5;transform:translateY(5px)}}}
+@media(max-width:680px){.pair,.hero{grid-template-columns:1fr}.hero figure{width:115px;grid-row:1}.metrics13{grid-template-columns:repeat(2,minmax(0,1fr))}.moments{gap:.5rem}.moments strong{font-size:.96rem}.tabs button{flex:1 1 8rem}.chart{gap:3px}.cities th:first-child{min-width:7rem}}
+@media print{
+  .screen{display:none!important}
+  :host,.intelligence,.paper,.stack,.panel,.table,table{display:block;width:100%;margin:0;padding:0;max-width:none;overflow:visible;border:none;box-shadow:none}
+  table{display:table}
+  .pair{display:grid;grid-template-columns:1fr 1fr}
+  .factor{padding:6pt}
+  .stack,.row{gap:4pt}
+  th,td,small,.formula,p,span,strong{font-size:9pt;white-space:normal}
+  td,th{padding:5pt 3pt;border-bottom:1px solid #ccc}
+  tr,.factor,h2,.formula{break-inside:avoid}
+  h2{font-size:15pt;break-after:avoid}
+  .paper h2{font-size:18pt}
+  .table{border-radius:0}
+  td bdi{white-space:normal}
+}
