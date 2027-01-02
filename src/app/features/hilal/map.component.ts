@@ -1,3 +1,9 @@
+import { HorizonProfileViewComponent } from './horizon/horizon-profile-view.component';
+import { Terrain3dViewComponent } from './horizon/terrain-3d-view.component';
+import { HilalHorizonService } from './horizon/hilal-horizon.service';
+import { HorizonMapLayerComponent } from './horizon/horizon-map-layer.component';
+import { HorizonSummaryComponent } from './horizon/horizon-summary.component';
+import { TerrainSourceComponent } from './horizon/terrain-source.component';
 import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
@@ -15,7 +21,7 @@ import { HilalVision } from './studio/hilal-vision';
 import { regions } from './regions';
 
 @Component({
-  selector:'app-crescent-map',imports:[RouterLink,EarthMapComponent,SiteControlsComponent,HilalWeatherComponent],
+  selector:'app-crescent-map',imports:[HorizonProfileViewComponent,Terrain3dViewComponent,HorizonSummaryComponent,HorizonMapLayerComponent,TerrainSourceComponent,RouterLink,EarthMapComponent,SiteControlsComponent,HilalWeatherComponent],
   providers:[VisibilityGridService,JournalService,CrescentObservationService],
   templateUrl:'./map.component.html',styleUrl:'./map.component.css'
 })
@@ -37,6 +43,22 @@ export class CrescentMapComponent {
   readonly cities=inject(GlobalCityComparisonService);
   private readonly vision=inject(HilalVision);
   readonly studioView=computed(()=>this.vision.mode()?'vision':'ground');
+  readonly horizon=inject(HilalHorizonService);
+  readonly relief=signal(false);
+  readonly terrain3d=signal(false);
+  private previousStudio=false;
+  toggleRelief(){
+    this.relief.update(v=>!v);
+    if(this.relief()){
+      this.previousStudio=this.autoStudio();
+      this.autoStudio.set(false);this.opened.set(true);
+      this.horizon.terrainVisible.set(true);
+      const p=this.h.site();this.map()?.setView([p.latitude,p.longitude],10);
+    }else{
+      this.terrain3d.set(false);
+      this.autoStudio.set(this.previousStudio);
+    }
+  }
   readonly autoStudio=linkedSignal(()=>!this.intelligence());
   readonly showCities=linkedSignal(()=>this.intelligence());
   readonly compare=linkedSignal<Model|null>(()=>{this.h.model();return null;});

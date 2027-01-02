@@ -1,3 +1,4 @@
+import { horizonEnglish, horizonLabels } from './i18n/hilal-horizon';
 import { intelligenceLabels } from './i18n/hilal-intelligence';
 import { languages, Locale } from './locales';
 import { notes } from './i18n/notes';
@@ -106,7 +107,8 @@ function months(locale:Locale){
 }
 function resolve(locale:Locale,key:string):string{
   const lang=locale.slice(0,2);
-  if(lang==='en')return studioEnglish[key]??english[key]??key;
+  if(lang==='en')return horizonEnglish[key]??studioEnglish[key]??english[key]??key;
+  if(horizonLabels[key])return horizonLabels[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(intelligenceLabels[key])return intelligenceLabels[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(studioLabels[key])return studioLabels[key][languages.findIndex(([id])=>id===locale)-1]??key;
   if(notes[key])return notes[key][languages.findIndex(([id])=>id===locale)-1]??key;

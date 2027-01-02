@@ -1,3 +1,4 @@
+import { ObservationSiteService } from '../horizon/observation-site.service';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { City, validPlace } from '../../../core/location.service';
@@ -40,6 +41,7 @@ import { ScientificReportService } from './scientific-report.service';
     <div class="table" tabindex="0" role="region" [attr.aria-label]="l('City comparison')">
       <table class="cities">
         <thead><tr><th>{{l('City')}}</th><th>{{l('Visibility')}} · {{db.h.model()}}</th><th>{{ui.sunset}}</th><th>{{ui.moonset}}</th>
+          <th>{{l('Local clearance')}} · {{ui.sunset}}</th>
           @for(k of report.series;track k){<th>{{l(k)}}</th>}
           @for(m of db.h.models;track m){<th>{{m}}</th>}
         </tr></thead>
@@ -55,15 +57,19 @@ import { ScientificReportService } from './scientific-report.service';
             <td><strong [attr.data-zone]="db.h.zone(e.results[db.h.model()].rating)">{{db.engine.comparison.result(e,db.h.model())}}</strong>
               <small>{{db.h.explanation(db.h.model(),e)}}</small></td>
             <td><bdi>{{db.engine.clock(row,e.sunset)}}</bdi></td><td><bdi>{{db.engine.clock(row,e.moonset)}}</bdi></td>
+            <td><bdi>{{ui.angle(sites.sunsetBySite().get(db.id(p))?.clearance,2)}}</bdi>
+              <small>{{l(sites.sunsetBySite().get(db.id(p))?.status??'Insufficient data')}}</small>
+              <a routerLink="/hilal/horizon" (click)="db.engine.use(row)">{{l('Hilal Horizon Center')}} ↗</a></td>
             @for(k of report.series;track k){<td><bdi>{{report.value(row,k)}}</bdi></td>}
             @for(m of db.h.models;track m){<td [attr.data-zone]="db.h.zone(e.results[m].rating)">{{db.engine.comparison.result(e,m)}}</td>}
           </tr>
-        }@empty{<tr><td colspan="14">{{l('No results')}}</td></tr>}</tbody>
+        }@empty{<tr><td colspan="15">{{l('No results')}}</td></tr>}</tbody>
       </table>
     </div>
   </section>`
 })
 export class GlobalCityComparisonComponent{
+  readonly sites=inject(ObservationSiteService);
   readonly db=inject(GlobalCityComparisonService);readonly report=inject(ScientificReportService);
   readonly forecast=inject(HilalForecastService);readonly ui=this.db.ui;readonly l=this.ui.label;
   readonly map=output<void>();readonly open=output<void>();

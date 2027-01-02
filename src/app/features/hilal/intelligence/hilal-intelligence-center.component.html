@@ -2,7 +2,7 @@
   @let p=h.site();
   @let card=forecast.card();
   <header class="row between screen">
-    <div><p class="kicker" dir="ltr">Lunaris 13.0 · Hilal Intelligence Center</p>
+    <div><p class="kicker" dir="ltr">Lunaris 14.0 · Hilal Intelligence Center</p>
       <h1>{{l('Hilal Intelligence Center')}}</h1>
       <p><bdi>{{p.city}} · {{p.country}}</bdi> · <bdi>{{p.timezone}}</bdi> · {{ui.date(h.date())}}</p>
     </div>
@@ -43,6 +43,7 @@
     @if(history.favorites().length>=48){<small>{{l('Favorites')}} · 48 / 48</small>}
   </section>
   <nav class="row tabs screen" [attr.aria-label]="l('Hilal Intelligence Center')">
+    <a class="btn" routerLink="/hilal/horizon">{{l('Hilal Horizon Center')}} ↗</a>
     @for(tab of tabs;track tab){<button [attr.aria-pressed]="page()===$index" (click)="page.set($index)">{{l(tab)}}</button>}
   </nav>
   @switch(page()){

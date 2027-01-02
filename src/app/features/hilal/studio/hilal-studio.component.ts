@@ -1,3 +1,4 @@
+import { HorizonSummaryComponent } from '../horizon/horizon-summary.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Body, Observer } from 'astronomy-engine';
@@ -18,7 +19,7 @@ import { LocationComparisonComponent, SiteVisit } from './location-comparison.co
 type View='space'|'ground'|'vision';
 type Panel='science'|'site'|'optics'|'air';
 @Component({
-  imports:[RouterLink,ExpertiseSelectorComponent,EarthMoonSunComponent,GroundViewComponent,PhaseDiscComponent,
+  imports:[HorizonSummaryComponent,RouterLink,ExpertiseSelectorComponent,EarthMoonSunComponent,GroundViewComponent,PhaseDiscComponent,
     SiteControlsComponent,AstronomicalTimelineComponent,LocationComparisonComponent,ComparisonComponent,HilalWeatherComponent],
   templateUrl:'./hilal-studio.component.html',styleUrl:'./hilal-studio.component.css'
 })

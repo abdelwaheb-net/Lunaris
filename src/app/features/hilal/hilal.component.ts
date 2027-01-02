@@ -1,3 +1,4 @@
+import { HorizonSummaryComponent } from './horizon/horizon-summary.component';
 import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { navigation } from '../../core/navigation';
@@ -11,7 +12,7 @@ import { CrescentHistoryComponent } from './history.component';
 import { localDate, opportunity } from './crescent';
 
 @Component({
-  imports:[RouterLink,ExpertiseSelectorComponent,HilalWeatherComponent,ComparisonComponent,
+  imports:[HorizonSummaryComponent,RouterLink,ExpertiseSelectorComponent,HilalWeatherComponent,ComparisonComponent,
     CrescentMapComponent,CrescentCalendarComponent,CrescentHistoryComponent],
   templateUrl:'./hilal.component.html',
   styleUrl:'./hilal.component.css'
@@ -24,7 +25,7 @@ export class HilalComponent {
   readonly path=inject(ActivatedRoute).snapshot.routeConfig?.path ?? 'hilal';
   readonly page=this.path.split('/').at(-1);
   readonly title=(path:string)=>this.ui.labels()[path] ?? navigation.find(r=>r.path===path)?.title ?? path;
-  readonly tabs=['hilal/intelligence','hilal','hilal/assistant','hilal/studio','hilal/simulateur','hilal/carte','hilal/calendrier','hilal/historique','hilal/modeles'];
+  readonly tabs=['hilal/horizon','hilal/intelligence','hilal','hilal/assistant','hilal/studio','hilal/simulateur','hilal/carte','hilal/calendrier','hilal/historique','hilal/modeles'];
   readonly available=computed(()=>opportunity(this.h.forecast(),this.h.model()));
   readonly details=computed(()=>{
     const e=this.h.forecast(),d=e.dusk,b=e.best,u=this.ui,t=this.t;

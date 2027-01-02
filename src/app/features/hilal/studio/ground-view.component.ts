@@ -1,4 +1,5 @@
-import { Component, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { HilalHorizonService } from '../horizon/hilal-horizon.service';
+import { Component, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { CrescentVisibilityService } from '../crescent-visibility.service';
 import { LunarSurfaceComponent } from '../lunar-view.component';
 import { LunarFrame } from '../simulation';
@@ -26,6 +27,7 @@ import { cloudTexture, drawGrid, paintSky } from './sky-canvas';
             }
           }
         </div>
+        <canvas #relief></canvas>
         <canvas #grid [hidden]="!v.guides()"></canvas>
       </div>
       <div class="hud row between">
@@ -62,7 +64,7 @@ import { cloudTexture, drawGrid, paintSky } from './sky-canvas';
       }
       <label class="row"><input type="checkbox" [checked]="v.guides()" (change)="v.guides.set(!v.guides())">{{l('Reference lines')}}</label>
     </div>
-    <small>{{l('Horizon note')}} @if(p.round){ · {{l('Field of view')}} ≈ {{mode===1?52:50}}° / ×{{mode===1?v.binoculars():v.telescope()}} }</small>
+    <small>@if(db.profile().highest||db.profile().objects.length){ {{l('Local horizon')}} · {{l('Sampling limits')}} }@else{ {{l('Horizon note')}} } @if(p.round){ · {{l('Field of view')}} ≈ {{mode===1?52:50}}° / ×{{mode===1?v.binoculars():v.telescope()}} }</small>
     @if(mode!==0){<small class="warm">{{l('Never aim binoculars or a telescope at the Sun.')}} <a href="https://science.nasa.gov/eclipses/safety/" target="_blank" rel="noopener">NASA ↗</a></small>}
   `,
   styles:[`
@@ -89,7 +91,9 @@ export class GroundViewComponent {
   readonly l=this.ui.label;
   readonly frame=input.required<LunarFrame>();
   readonly v=inject(HilalVision);
-  readonly bearing=linkedSignal<number|null>(()=>{this.h.site();this.v.mode();return null;});
+  readonly db=inject(HilalHorizonService);
+  readonly bearing=this.db.direction;
+  private readonly relief=viewChild.required<ElementRef<HTMLCanvasElement>>('relief');
   private readonly host=viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly sky=viewChild.required<ElementRef<HTMLCanvasElement>>('sky');
   private readonly grid=viewChild.required<ElementRef<HTMLCanvasElement>>('grid');
@@ -127,8 +131,30 @@ export class GroundViewComponent {
         return ctx;
       };
       paintSky(setup(this.sky().nativeElement),p,this.frame(),this.v.air(),this.texture);
+      this.drawHorizon(setup(this.relief().nativeElement),p);
       drawGrid(setup(this.grid().nativeElement),p,this.frame(),a=>this.ui.compass(a),a=>this.ui.angle(a),this.l('Moon'));
     });
+  }
+  private drawHorizon(ctx:CanvasRenderingContext2D,p:ReturnType<typeof projection>){
+    ctx.clearRect(0,0,p.w,p.h);
+    const profile=this.db.profile();
+    const band=(az:number,width:number,height:number,color:string)=>{
+      const left=p.point(az-width/2,height,0),right=p.point(az+width/2,height,0);
+      if(!left||!right||right.x<0||left.x>p.w)return;
+      ctx.beginPath();ctx.moveTo(left.x,left.y);ctx.lineTo(right.x,right.y);
+      ctx.lineTo(right.x,p.h);ctx.lineTo(left.x,p.h);ctx.closePath();
+      ctx.fillStyle=color;ctx.fill();
+    };
+    if(this.db.terrainVisible()&&profile.highest){
+      for(const ray of profile.rays){
+        if(ray.peak)band(ray.azimuth,1,ray.peak.angle,ray.complete?'#16343e':'#365660aa');
+      }
+    }
+    if(profile.enabled)for(const o of profile.objects){
+      if(o.angle===null)continue;
+      const count=Math.ceil(o.width),width=o.width/count;
+      for(let i=0;i<count;i++)band(o.azimuth-o.width/2+(i+.5)*width,width,o.angle,'#aa6749');
+    }
   }
   start(event:PointerEvent){
     if(this.v.mode()!==0||event.target!==this.host().nativeElement)return;

@@ -1,3 +1,4 @@
+import { HorizonSummaryComponent } from '../horizon/horizon-summary.component';
 import { Component, computed, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { lunarFrame } from '../simulation';
@@ -10,7 +11,7 @@ import { HilalWeatherComponent } from '../weather.component';
 
 @Component({
   selector:'app-personalized-hilal-forecast',
-  imports:[RouterLink,PhaseDiscComponent,ExplainMyHilalComponent,VisibilityModelComparisonComponent,HilalWeatherComponent],
+  imports:[HorizonSummaryComponent,RouterLink,PhaseDiscComponent,ExplainMyHilalComponent,VisibilityModelComparisonComponent,HilalWeatherComponent],
   styleUrl:'./intelligence.css',
   template:`
   @let f=report.forecast.card();
@@ -44,6 +45,7 @@ import { HilalWeatherComponent } from '../weather.component';
     </section>
     <small>{{ui.sunset}} · {{l('Topocentric')}} · {{l('apparent')}} · W · {{l('IANA time zone')}} <bdi>{{f.site.timezone}}</bdi></small>
     <app-explain-my-hilal/>
+    <app-horizon-summary/>
     <section class="panel stack">
       <div class="row between"><h2>{{l('Regional forecasts by city')}}</h2><button (click)="cities.emit()">{{l('City comparison')}} ↗</button></div>
       <small>{{l('Best among selected cities')}} · {{f.model}} · {{ui.date(e.date)}} · {{citiesDb.entries().length}} {{l('City')}}</small>

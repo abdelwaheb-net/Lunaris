@@ -7,7 +7,7 @@
   @let calendar=page==='calendrier';
   <header class="row between">
     <div>
-      <p class="kicker" lang="en">Lunaris 13.0 · Hilal Intelligence</p>
+      <p class="kicker" lang="en">Lunaris 14.0 · Hilal Horizon</p>
       <h1>{{title(path)}}</h1>
       <p>{{place.city}} · {{place.country}} · <bdi>{{place.timezone}}</bdi> ·
         <bdi>{{ui.angle(place.latitude,3)}} / {{ui.angle(place.longitude,3)}}</bdi></p>
@@ -43,6 +43,7 @@
     } @else if(page==='carte'){
       @defer (on immediate) { <app-crescent-map/> } @placeholder {<p>{{ui.loading}}</p>} @error {<p>{{ui.missing}}</p>}
     } @else {
+      @if(page==='hilal'||page==='assistant'||page==='conditions'){<app-horizon-summary/>}
       @if(page==='prochaine'){
         <section class="panel">
           <h2>{{t('Prochaines soirées possibles','Next possible evenings','الأمسيات المحتملة القادمة')}}</h2>

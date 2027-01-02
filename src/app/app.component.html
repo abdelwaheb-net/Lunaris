@@ -4,9 +4,9 @@
   @if (!immersive()) {
     @if (menu()) { <button class="scrim" (click)="closeMenu()" tabindex="-1" [attr.aria-label]="close"></button> }
     <aside id="rail">
-      <div class="brand"><a class="logo" routerLink="/" dir="ltr" (click)="menu.set(false)"><i></i>Lunaris<sup>13.0</sup></a>
+      <div class="brand"><a class="logo" routerLink="/" dir="ltr" (click)="menu.set(false)"><i></i>Lunaris<sup>14.0</sup></a>
         <button class="close-menu" (click)="closeMenu()" [attr.aria-label]="close">×</button></div>
-      <span class="signature" lang="en">Hilal Intelligence</span>
+      <span class="signature" lang="en">Hilal Horizon</span>
       <button class="lookup" (click)="lookup()" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{ global }}<kbd dir="ltr">Ctrl K</kbd>
       </button>

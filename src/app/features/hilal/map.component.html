@@ -41,6 +41,19 @@
       @else if(!zones.grid()){
         <div role="status">{{ui.loading}} {{zones.progress()}} % <progress [value]="zones.progress()" max="100"></progress></div>
       }
+      <div class="row">
+        <button (click)="toggleRelief()" [attr.aria-pressed]="relief()">⛰ {{l('Terrain')}}</button>
+        <a routerLink="/hilal/horizon">{{l('Hilal Horizon Center')}} ↗</a>
+        <a routerLink="/hilal/horizon" fragment="terrain">3D ↗</a>
+        <a routerLink="/hilal/horizon" fragment="cities">{{l('City comparison')}} · Δh ↗</a>
+      </div>
+      @if(relief()){
+        <small>{{l('Terrain privacy')}}</small>
+        <button [disabled]="!!horizon.dem.active()" (click)="horizon.load()">{{horizon.dem.active()?ui.loading:l(horizon.profile().scan?'Refresh':'Load terrain')}}</button>
+        @if(horizon.status();as state){<small>{{state.phase==='loading'?ui.loading:ui.missing}}</small>}
+        <app-horizon-map-layer [map]="map()"/>
+        <app-terrain-source [scan]="horizon.profile().scan"/>
+      }
       <app-earth-map [cells]="[]" [points]="points()" [focus]="center" [zoom]="1" (ready)="map.set($event)" (pick)="pick($event)"/>
       <div class="row">
         <button (click)="world()">{{l('World view')}}</button>
@@ -87,10 +100,21 @@
           <a routerLink="/hilal/modeles">{{l('Compare models')}} ↗</a>
           <small>{{l('Uncertainty')}}</small>
         </section>
+        @if(relief()){<app-horizon-summary/>}
         <app-hilal-weather [detailed]="true"/>
       </aside>
     }
   </div>
+  @if(relief()){
+    <app-horizon-profile-view/>
+    <div class="row">
+      <button (click)="terrain3d.set(!terrain3d())" [attr.aria-pressed]="terrain3d()">{{l('Terrain')}} 3D</button>
+      <a routerLink="/hilal/horizon">{{l('Terrain section')}} ↗</a>
+    </div>
+    @if(terrain3d()){
+      @defer(on immediate){<app-terrain-3d-view/>}@placeholder{<small>{{ui.loading}}</small>}@error{<small>3D · {{ui.missing}}</small>}
+    }
+  }
   <section class="panel"><h2>{{l('Regional forecasts by city')}}</h2>
     <div class="row">
       @for(row of ranked();track row.site.city){

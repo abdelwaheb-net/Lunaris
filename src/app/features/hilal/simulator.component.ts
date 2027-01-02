@@ -1,3 +1,4 @@
+import { HorizonSummaryComponent } from './horizon/horizon-summary.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -13,7 +14,7 @@ import { SiteControlsComponent } from './site-controls.component';
 import { regions } from './regions';
 
 @Component({
-  imports:[DatePipe,RouterLink,ExpertiseSelectorComponent,LunarViewComponent,PhaseDiscComponent,SiteControlsComponent],
+  imports:[HorizonSummaryComponent,DatePipe,RouterLink,ExpertiseSelectorComponent,LunarViewComponent,PhaseDiscComponent,SiteControlsComponent],
   templateUrl:'./simulator.component.html',styleUrl:'./simulator.component.css'
 })
 export class SimulatorComponent extends HilalSimulation {
